@@ -41,8 +41,7 @@ const dayOneSlides=[
     {q:"What can the business do with the findings?",a:"The manager can use the findings to decide which products to promote, when to offer discounts, or where to improve stock."}
   ]}
 ];
-const bank:Record<number,{q:string;o:string[];a:number;e:string}[]>={1:[{q:"The CEO says “sales feel low.” What should you do first?",o:["Build a chart immediately","Turn it into a measurable question","Open a spreadsheet and sort","Predict next quarter"],a:1,e:"Start with a clear, measurable question before choosing a tool."},{q:"Which analysis type describes what happened?",o:["Descriptive","Diagnostic","Predictive","Prescriptive"],a:0,e:"Descriptive analysis summarizes what has already happened."},{q:"A table of order totals is…",o:["An insight","Information","Raw data","A recommendation"],a:2,e:"Data is the recorded values; analysis can turn it into information and insight."},{q:"What comes after collecting data in the six-step cycle?",o:["Decide","Visualise","Clean","Ask"],a:2,e:"Clean the collected data before analysing it."},{q:"Which statement is most useful to an analyst?",o:["Customers seem unhappy","Why are things slow?","Did delivery time rise in Hyderabad in May?","Sales s
-const focusChoices=(d:Day)=>{const arr=(d.mcqFocus||d.quizFocus||d.concepts).split(/[;,]/).map(x=>x.trim()).filter(Boolean);return arr.length?arr:[d.title]};
+const bank: Record<number, { q: string; o: string[]; a: number; e: string }[]> = {};
 
 
 function questionsFor(d:Day){
