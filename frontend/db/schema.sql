@@ -41,3 +41,11 @@ CREATE TABLE IF NOT EXISTS dataquest.dq_mentor_notes (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS dq_day_progress_updated_idx ON dataquest.dq_day_progress(updated_at DESC);
+ALTER TABLE dataquest.dq_day_progress
+ADD COLUMN IF NOT EXISTS practice_xp_earned INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE dataquest.dq_day_progress
+ADD COLUMN IF NOT EXISTS quiz_xp_earned INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE dataquest.dq_day_progress
+ADD COLUMN IF NOT EXISTS quiz_completed BOOLEAN NOT NULL DEFAULT FALSE;
