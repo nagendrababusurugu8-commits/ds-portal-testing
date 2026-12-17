@@ -296,7 +296,7 @@ export default function DayPlayer() {
                 <article className="full-topic-card">
                   <div className="full-topic-top">
                     <button className="day-secondary-btn" type="button" onClick={() => setSelectedTopicIndex(null)}><ArrowLeft size={16}/> Back to Topics</button>
-                    <span className="topic-position">TOPIC {String(selectedTopicIndex + 1).padStart(2, "0")} / {String(allTopics.length).padStart(2, "0")}</span>
+                    <span className="topic-position">TOPIC {String((selectedTopicIndex ?? 0) + 1).padStart(2, "0")} / {String(allTopics.length).padStart(2, "0")}</span>
                   </div>
                   <div className="full-topic-heading">
                     <span className="topic-eyebrow">{selectedTopic.slideTitle}</span>
@@ -326,7 +326,7 @@ export default function DayPlayer() {
                   </section>
                   <div className="topic-navigation">
                     <button className="day-secondary-btn" type="button" disabled={selectedTopicIndex === 0} onClick={() => setSelectedTopicIndex((value) => value === null ? 0 : Math.max(0, value - 1))}><ArrowLeft size={16}/> Previous Topic</button>
-                    {selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => setSelectedTopicIndex((value) => value === null ? 0 : Math.min(allTopics.length - 1, value + 1))}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={() => { setSelectedTopicIndex(null); setSection("Practice"); }}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
+                    {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => setSelectedTopicIndex((value) => value === null ? 0 : Math.min(allTopics.length - 1, value + 1))}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={() => { setSelectedTopicIndex(null); setSection("Practice"); }}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
                   </div>
                 </article>
               ) : (
