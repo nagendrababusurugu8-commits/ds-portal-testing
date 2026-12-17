@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, Compass, Flame, Lightbulb,
   MessageCircle, ShieldCheck, Sparkles, Clock3, Zap, BarChart3,
@@ -70,6 +70,7 @@ export default function DayPlayer() {
   const [task, setTask] = useState("");
   const [practiceWork, setPracticeWork] = useState("");
   const [done, setDone] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
@@ -77,6 +78,26 @@ export default function DayPlayer() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function loadProgress() {
+      try {
+        const response = await fetch("/api/progress");
+        if (!response.ok) return;
+        const data = await response.json();
+        const saved = (data.progress ?? []).find((item: { day: number }) => Number(item.day) === n);
+        if (active && saved) {
+          setDone(saved.status === "completed");
+          setEarnedXp(Number(saved.xp_earned ?? 0));
+        }
+      } catch {
+        // Progress will still be saved when the learner completes the day.
+      }
+    }
+    loadProgress();
+    return () => { active = false; };
+  }, [n]);
 
   if (!d) return <div className="shell"><main className="main"><h2>Lesson not found</h2><Link href="/">Return to Learning Space</Link></main></div>;
   const isDayOne = n === 1;
@@ -89,10 +110,12 @@ export default function DayPlayer() {
     try {
       const response = await fetch("/api/progress", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day: n, status: "completed", taskResponse: task, xp: d.xp })
+        body: JSON.stringify({ day: n, status: "completed", taskResponse: `PRACTICE ANSWERS:\\n${practiceWork}\\n\\nREFLECTION ANSWERS:\\n${task}`, xp: d.xp })
       });
       if (!response.ok) throw new Error("Progress could not be saved.");
-      setDone(true); setSaveMessage("Your progress has been saved!");
+      const data = await response.json();
+      setEarnedXp(Number(data.progress?.xp_earned ?? d.xp));
+      setDone(true); setSaveMessage(`Your progress has been saved! You earned ${Number(data.progress?.xp_earned ?? d.xp)} XP.`);
     } catch {
       setSaveMessage("Unable to save progress. Please try again.");
     } finally { setSaving(false); }
@@ -123,12 +146,12 @@ export default function DayPlayer() {
       </aside>
 
       <main className="main day-main">
-        <header className="topbar"><Link href="/" className="crumb"><ArrowLeft size={13} /> Learning space <span>/</span> <b>Day {n}</b></Link><div className="top-actions"><span className="xp-pill"><Zap size={15} /> +{d.xp} XP</span></div></header>
+        <header className="topbar"><Link href="/" className="crumb"><ArrowLeft size={13} /> Learning space <span>/</span> <b>Day {n}</b></Link><div className="top-actions"><span className="xp-pill"><Zap size={15} /> {earnedXp > 0 ? `${earnedXp} XP earned` : `${d.xp} XP available`}</span></div></header>
         <div className="day-content">
           <section className="day-hero">
             <div className="day-hero-copy">
               <div className="day-eyebrow">DAY {String(n).padStart(2, "0")} · DATA ANALYST ACADEMY</div>
-              <div className="day-xp"><Sparkles size={15} /> +{d.xp} XP</div>
+              <div className="day-xp"><Sparkles size={15} /> {earnedXp > 0 ? `${earnedXp} XP earned` : `+${d.xp} XP available`}</div>
               <h1>{isDayOne ? "What is Data Analysis?" : d.title}</h1>
               <p>60–90 minutes · Learn, Practice, Test and Reflect</p>
               <div className="hero-meta"><span><Clock3 size={15}/> {d.minutes || 75} minutes</span><span><ShieldCheck size={15}/> Beginner friendly</span></div>
@@ -137,7 +160,7 @@ export default function DayPlayer() {
           </section>
 
           <section className="journey-section">
-            <div className="day-section-heading"><div><span className="day-kicker">YOUR LEARNING PROGRESS</span><h2>Today's learning journey</h2><p>Four steps to build your data analysis foundation.</p></div><div className="journey-xp"><Zap size={14}/> {d.xp} XP available</div></div>
+            <div className="day-section-heading"><div><span className="day-kicker">YOUR LEARNING PROGRESS</span><h2>Today's learning journey</h2><p>Four steps to build your data analysis foundation.</p></div><div className="journey-xp"><Zap size={14}/> {earnedXp > 0 ? `${earnedXp} XP earned` : `${d.xp} XP available`}</div></div>
             <div className="journey-steps">
               {sectionNames.map((name, index) => <button key={name} className={`journey-step ${section === name ? "selected" : ""} ${index < sectionNames.indexOf(section) ? "visited" : ""}`} onClick={() => setSection(name)} type="button"><span className="step-number">{index < sectionNames.indexOf(section) ? <Check size={16}/> : `0${index + 1}`}</span><span className="step-copy"><b>{name}</b><small>{["6 interactive slides", "Real-world activity", "5 questions", "Short answers"][index]}</small></span><ArrowRight className="step-arrow" size={16}/></button>)}
             </div>
@@ -152,11 +175,11 @@ export default function DayPlayer() {
               <aside className="slide-visual-card"><div className="visual-image-wrap"><img src={current.image} alt={current.alt}/><span className="image-caption"><ImageIcon size={13}/> VISUAL LEARNING</span></div><div className="visual-caption"><span>DAY 01 · CONCEPT VISUAL</span><h3>Learn with real-world examples</h3><p>Connect each concept to a practical business situation.</p></div><div className="slide-dots">{slides.map((s, i) => <button aria-label={`Go to slide ${i + 1}`} title={s.title} key={s.title} className={i === slideIndex ? "active" : ""} onClick={() => setSlideIndex(i)} type="button"/>)}</div></aside>
             </div> : <div className="generic-learning"><div className="generic-image"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=85" alt="Analytics dashboard"/></div><h2>{d.title}</h2><p>{d.concepts}</p><p>{d.hook}</p><button className="day-primary-btn" onClick={() => setSection("Practice")} type="button">Continue to Practice <ArrowRight size={16}/></button></div>)}
 
-            {section === "Practice" && <div className="practice-layout"><div className="practice-story"><span className="story-label"><Target size={15}/> THE ZENVO MART CASE FILE</span><h2>The business problem</h2><p>The CEO says: “Sales feel low. Why?” Your job is to investigate. Do not start with a tool; start by defining the question and checking evidence.</p><div className="practice-info-grid"><article><div className="info-icon"><Lightbulb size={20}/></div><h3>Guided activity</h3><p>Rewrite these three vague statements as specific, measurable questions using who, what, when and how much: “Sales are low”; “Customers are unhappy”; “Delivery is slow”.</p></article><article><div className="info-icon"><ClipboardList size={20}/></div><h3>Steps to follow</h3><p>Ask a clear question → collect relevant records → clean missing values and duplicates → compare products, dates and regions → visualise the finding → recommend an action.</p></article><article><div className="info-icon"><BarChart3 size={20}/></div><h3>Daily task</h3><p>List five data sources from daily life: phone, bank, shopping, transport and social media. For each, write one question it could answer and one decision it could change.</p></article></div><div className="practice-response"><h3>Your work</h3><p>Example: “Which product had the largest sales decrease in March compared with February?”</p><textarea value={practiceWork} onChange={(event) => setPracticeWork(event.target.value)} rows={8} placeholder={"1. Sales are low → measurable question...\n2. Customers are unhappy → measurable question...\n3. Delivery is slow → measurable question...\n\nFive data sources + a question + a decision for each..."}/></div><button className="day-primary-btn" type="button" onClick={() => { setTask(practiceWork); setSection("MCQ Test"); }}>Save practice and take the quiz <ArrowRight size={16}/></button></div><div className="practice-image"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=85" alt="Retail customer shopping"/><div><b>Real-world learning</b><span>Think like a data analyst</span></div></div></div>}
+            {section === "Practice" && <div className="practice-layout"><div className="practice-story"><span className="story-label"><Target size={15}/> THE ZENVO MART CASE FILE</span><h2>The business problem</h2><p>The CEO says: “Sales feel low. Why?” Your job is to investigate. Do not start with a tool; start by defining the question and checking evidence.</p><div className="practice-info-grid"><article><div className="info-icon"><Lightbulb size={20}/></div><h3>Guided activity</h3><p>Rewrite these three vague statements as specific, measurable questions using who, what, when and how much: “Sales are low”; “Customers are unhappy”; “Delivery is slow”.</p></article><article><div className="info-icon"><ClipboardList size={20}/></div><h3>Steps to follow</h3><p>Ask a clear question → collect relevant records → clean missing values and duplicates → compare products, dates and regions → visualise the finding → recommend an action.</p></article><article><div className="info-icon"><BarChart3 size={20}/></div><h3>Daily task</h3><p>List five data sources from daily life: phone, bank, shopping, transport and social media. For each, write one question it could answer and one decision it could change.</p></article></div><div className="practice-response"><h3>Your work</h3><p>Example: “Which product had the largest sales decrease in March compared with February?”</p><textarea value={practiceWork} onChange={(event) => setPracticeWork(event.target.value)} rows={8} placeholder={"1. Sales are low → measurable question...\n2. Customers are unhappy → measurable question...\n3. Delivery is slow → measurable question...\n\nFive data sources + a question + a decision for each..."}/></div><button className="day-primary-btn" type="button" onClick={() => { setSaveMessage("Practice answers saved on this page. Complete the reflection to save your day and earn XP."); setSection("MCQ Test"); }}>Save practice and take the quiz <ArrowRight size={16}/></button></div><div className="practice-image"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=85" alt="Retail customer shopping"/><div><b>Real-world learning</b><span>Think like a data analyst</span></div></div></div>}
 
             {section === "MCQ Test" && <div className="quiz-card"><div className="quiz-top"><span>QUESTION {questionIndex + 1} OF 5</span><span className="quiz-score">Score: {score}/5</span></div><div className="quiz-progress"><div style={{width: `${((questionIndex + (submitted ? 1 : 0)) / 5) * 100}%`}}/></div><h2>{currentQuestion.q}</h2><div className="quiz-options">{currentQuestion.options.map((option, index) => <button key={option} type="button" disabled={submitted} onClick={() => setSelected(index)} className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}><span>{String.fromCharCode(65 + index)}</span>{option}{submitted && index === currentQuestion.answer && <Check size={17}/>}</button>)}</div>{submitted && <div className={`answer-feedback ${selected === currentQuestion.answer ? "right" : "try-again"}`}><b>{selected === currentQuestion.answer ? "Correct answer!" : "Not quite. Learn from this:"}</b><p>{currentQuestion.explain}</p></div>}<div className="quiz-controls">{!submitted ? <button className="day-primary-btn" type="button" disabled={selected === null} onClick={submitAnswer}>Submit Answer <Check size={16}/></button> : <button className="day-primary-btn" type="button" onClick={nextQuestion}>{questionIndex === 4 ? "Finish Quiz" : "Next Question"} <ArrowRight size={16}/></button>}</div></div>}
 
-            {section === "Reflect" && <div className="reflect-layout"><div className="reflect-copy"><span className="story-label"><Brain size={15}/> DAILY REFLECTION</span><h2>What did you learn today?</h2><p>Write short answers in your own words. Keep it simple and clear.</p><div className="reflection-prompts"><div><b>01</b><span>What is data analysis?</span></div><div><b>02</b><span>Why do businesses use data analysis?</span></div><div><b>03</b><span>Give one example of a business question you can answer with data.</span></div></div></div><div className="reflect-answer"><label htmlFor="day-reflection">Your short answers</label><textarea id="day-reflection" rows={8} value={task} onChange={(event) => setTask(event.target.value)} placeholder="1. Data analysis means...&#10;2. Businesses use it because...&#10;3. One example is..."/><div className="completion-reward"><span><Zap size={17}/> Day completion reward</span><b>+{d.xp} XP</b></div><button className="day-primary-btn complete-day-btn" type="button" onClick={complete} disabled={saving || done || !task.trim()}>{done ? <><Check size={17}/> Day completed</> : saving ? "Saving progress..." : <>Complete Day <ArrowRight size={16}/></>}</button>{saveMessage && <p className="save-status">{saveMessage}</p>}</div></div>}
+            {section === "Reflect" && <div className="reflect-layout"><div className="reflect-copy"><span className="story-label"><Brain size={15}/> DAILY REFLECTION</span><h2>What did you learn today?</h2><p>Write short answers in your own words. Keep it simple and clear.</p><div className="reflection-prompts"><div><b>01</b><span>What is data analysis?</span></div><div><b>02</b><span>Why do businesses use data analysis?</span></div><div><b>03</b><span>Give one example of a business question you can answer with data.</span></div></div></div><div className="reflect-answer"><label htmlFor="day-reflection">Your short answers</label><textarea id="day-reflection" rows={8} value={task} onChange={(event) => setTask(event.target.value)} placeholder="1. Data analysis means...&#10;2. Businesses use it because...&#10;3. One example is..."/><div className="completion-reward"><span><Zap size={17}/> Day completion reward</span><b>{earnedXp > 0 ? `${earnedXp} XP earned` : `+${d.xp} XP available`}</b></div><button className="day-primary-btn complete-day-btn" type="button" onClick={complete} disabled={saving || done || !task.trim()}>{done ? <><Check size={17}/> Day completed</> : saving ? "Saving progress..." : <>Complete Day <ArrowRight size={16}/></>}</button>{saveMessage && <p className="save-status">{saveMessage}</p>}</div></div>}
           </section>
           <footer className="day-footer"><Link className="day-secondary-btn" href={n > 1 ? `/day/${n - 1}` : "/"}><ArrowLeft size={16}/> Previous day</Link><Link className="day-primary-btn" href={n < 90 ? `/day/${n + 1}` : "/"}>{n === 90 ? "Return home" : "Next day"} <ArrowRight size={16}/></Link></footer>
         </div>
