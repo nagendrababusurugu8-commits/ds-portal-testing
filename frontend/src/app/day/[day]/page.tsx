@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams } from "next/navigation";`Topic ${selectedTopicIndex + 1} of ${allTopics.length}`
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, Compass, MessageCircle,
@@ -280,7 +280,7 @@ export default function DayPlayer() {
             <div className="journey-steps">{sectionNames.map((name, index) => <button key={name} className={`journey-step ${section === name ? "selected" : ""} ${index < sectionNames.indexOf(section) ? "visited" : ""}`} onClick={() => setSection(name)} type="button"><span className="step-number">{index < sectionNames.indexOf(section) ? <Check size={16}/> : `0${index + 1}`}</span><span className="step-copy"><b>{name}</b><small>{[`${daySlides.length || 6} learning slides`, "Guided activity and daily task", `${quizQuestions.length} questions`, "Short answers"][index]}</small></span><ArrowRight className="step-arrow" size={16}/></button>)}</div>
           </section>
           <section className="lesson-workspace">
-            <div className="workspace-heading"><div><span className="day-kicker">{section === "Learn" ? "LEARNING SLIDES" : `STEP 0${sectionNames.indexOf(section) + 1} · ${section.toUpperCase()}`}</span><h2>{section === "Learn" ? (selectedTopic ? `Topic ${selectedTopicIndex + 1} of ${allTopics.length}` : "Explore the learning topics") : section === "Practice" ? "Put your learning into action" : section === "MCQ Test" ? "Check your understanding" : "Reflect on what you learned"}</h2></div><span className="mode-pill"><Sparkles size={14}/> {section}</span></div>
+            <div className="workspace-heading"><div><span className="day-kicker">{section === "Learn" ? "LEARNING SLIDES" : `STEP 0${sectionNames.indexOf(section) + 1} · ${section.toUpperCase()}`}</span><h2>{section === "Learn" ? (selectedTopic ? `Topic ${(selectedTopicIndex ?? 0) + 1} of ${allTopics.length}` : "Explore the learning topics") : section === "Practice" ? "Put your learning into action" : section === "MCQ Test" ? "Check your understanding" : "Reflect on what you learned"}</h2></div><span className="mode-pill"><Sparkles size={14}/> {section}</span></div>
             <div className="workspace-progress"><div style={{width: `${section === "Learn" ? ((slideIndex + 1) / Math.max(daySlides.length, 1)) * 100 : section === "MCQ Test" ? ((questionIndex + (submitted ? 1 : 0)) / Math.max(quizQuestions.length, 1)) * 100 : section === "Practice" ? 70 : done ? 100 : 85}%`}}/></div>
 
             {section === "Learn" && <div className="learning-area">
