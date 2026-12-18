@@ -64,36 +64,216 @@ const dayOneDetailedSlides: LessonSlide[] = [
 
 function getTopicImage(topic: Topic) {
   const heading = topic.heading.toLowerCase();
-  const body = `${topic.explanation} ${topic.example}`.toLowerCase();
+  const all = `${topic.heading} ${topic.explanation} ${topic.example}`.toLowerCase();
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const title = esc(topic.heading);
-  const example = esc(topic.example);
-  const grid = (kind: "row" | "column" | "cell" | "range") => {
-    const cells = Array.from({ length: 4 }, (_, r) => Array.from({ length: 5 }, (_, c) => {
-      const active = kind === "row" ? r === 1 : kind === "column" ? c === 2 : kind === "cell" ? r === 1 && c === 2 : r >= 1 && r <= 2 && c >= 1 && c <= 3;
-      return `<rect x="${120 + c * 65}" y="${45 + r * 23}" width="61" height="19" rx="2" fill="${active ? "#b8e0d2" : "#f5f8fc"}" stroke="#a8b8c9"/><text x="${150 + c * 65}" y="${59 + r * 23}" text-anchor="middle" font-size="9" fill="#30445b">${r === 0 && c === 0 ? "A1" : r === 0 ? `Col ${c+1}` : `R${r+1}`}</text>`;
-    }).join("")).join("");
-    return `<text x="120" y="25" font-size="12" fill="#334b63" font-weight="700">${kind === "row" ? "Horizontal row selected" : kind === "column" ? "Vertical column selected" : kind === "cell" ? "Single cell selected" : "Cell range selected"}</text>${cells}`;
+  const short = (value: string, max = 112) => value.length > max ? `${value.slice(0, max - 1)}…` : value;
+  const palette = { ink: "#23364a", muted: "#607487", line: "#cbd5df", pale: "#f5f8fa", mint: "#d9eee5", green: "#287b61", gold: "#fff0c2", orange: "#e8a900", blue: "#e3edf8", red: "#f9e2dc" };
+  const label = esc(topic.heading.toUpperCase());
+  const description = esc(short(topic.explanation, 105));
+  const example = esc(short(topic.example, 125));
+  const text = (x: number, y: number, value: string, size = 18, color = palette.ink, weight = 400, anchor = "start") => `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${color}">${esc(value)}</text>`;
+  const box = (x: number, y: number, w: number, h: number, fill = "#ffffff", stroke = palette.line, rx = 10) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  const grid = (mode: "row" | "column" | "cell" | "range") => {
+    const x0 = 95, y0 = 270, rowH = 47, colW = 190;
+    const headers = ["Order ID", "Customer", "Product", "Order Date", "Sales (₹)"];
+    const rows = [["1001", "Ravi Kumar", "Notebook", "17-Dec-2026", "2,500"], ["1002", "Priya Sharma", "Pen Set", "17-Dec-2026", "180"], ["1003", "Amit Verma", "Backpack", "18-Dec-2026", "1,200"], ["1004", "Sneha Iyer", "Water Bottle", "18-Dec-2026", "350"]];
+    let out = `<rect x="${x0}" y="${y0}" width="${colW*5}" height="${rowH*5}" rx="7" fill="#fff" stroke="${palette.line}" stroke-width="2"/>`;
+    out += `<rect x="${x0}" y="${y0}" width="${colW*5}" height="${rowH}" fill="${palette.mint}"/>`;
+    for (let c=0;c<5;c++) {
+      const active = mode === "column" && c === 2;
+      if (active) out += `<rect x="${x0+c*colW}" y="${y0}" width="${colW}" height="${rowH*5}" fill="${palette.gold}" stroke="${palette.orange}" stroke-width="3"/>`;
+      out += text(x0+c*colW+colW/2, y0+30, headers[c], 16, palette.ink, 700, "middle");
+    }
+    rows.forEach((row,r)=>{
+      const y=y0+(r+1)*rowH;
+      const activeRow = mode === "row" && r === 0;
+      const activeRange = mode === "range" && r <= 1;
+      if (activeRow) out += `<rect x="${x0}" y="${y}" width="${colW*5}" height="${rowH}" fill="${palette.gold}" stroke="${palette.orange}" stroke-width="3"/>`;
+      row.forEach((value,c)=>{
+        const activeCell = mode === "cell" && r === 0 && c === 2;
+        const activeRangeCell = mode === "range" && r <= 1 && c >= 0 && c <= 2;
+        if (activeCell || activeRangeCell) out += `<rect x="${x0+c*colW}" y="${y}" width="${colW}" height="${rowH}" fill="${palette.gold}" stroke="${palette.orange}" stroke-width="${activeCell?4:2}"/>`;
+        out += text(x0+c*colW+colW/2,y+29,value,16,activeCell||activeRow||activeRangeCell?"#6d4b00":palette.ink,activeCell||activeRow?700:400,"middle");
+      });
+    });
+    for(let c=1;c<5;c++) out += `<path d="M${x0+c*colW} ${y0}V${y0+rowH*5}" stroke="${palette.line}"/>`;
+    for(let r=1;r<5;r++) out += `<path d="M${x0} ${y0+r*rowH}H${x0+colW*5}" stroke="${palette.line}"/>`;
+    const note = mode === "row" ? "ROW 2 = ONE COMPLETE ORDER RECORD" : mode === "column" ? "PRODUCT COLUMN = ONE FIELD FOR EVERY ORDER" : mode === "cell" ? "CELL C2 = ONE SINGLE VALUE" : "RANGE A2:C3 = A GROUP OF SELECTED CELLS";
+    out += text(95, 535, note, 17, palette.green, 700);
+    return out;
   };
   let drawing = "";
-  if (/^rows?$/.test(heading) || heading.includes("one observation per row") || heading.includes("rows area")) drawing = grid("row");
-  else if (/^columns?$/.test(heading) || heading.includes("one variable per column") || heading.includes("columns area")) drawing = grid("column");
+  if (/^rows?$/.test(heading) || heading.includes("one observation per row") || heading.includes("sort complete records")) drawing = grid("row");
+  else if (/^columns?$/.test(heading) || heading.includes("one variable per column")) drawing = grid("column");
+  else if (heading.includes("cells and ranges")) drawing = grid("range") + text(1090, 315, "C2", 19, palette.green, 700) + text(1090, 350, "ONE CELL", 14, palette.muted, 700);
   else if (heading.includes("cell")) drawing = grid("cell");
   else if (heading.includes("range")) drawing = grid("range");
-  else if (heading.includes("structured data")) drawing = `<rect x="105" y="38" width="300" height="90" rx="7" fill="#fff" stroke="#9aadc0"/><path d="M105 60H405M105 82H405M205 38V128M305 38V128" stroke="#9aadc0"/><rect x="106" y="39" width="298" height="20" fill="#b8e0d2"/><text x="255" y="53" text-anchor="middle" font-size="11" fill="#30445b">Consistent rows + columns</text>`;
-  else if (heading.includes("unstructured")) drawing = `<g fill="#fff" stroke="#91a6bc"><rect x="105" y="42" width="75" height="65" rx="7"/><rect x="205" y="42" width="75" height="65" rx="7"/><rect x="305" y="42" width="75" height="65" rx="7"/></g><g fill="#40566d" font-size="11" text-anchor="middle"><text x="142" y="78">Review</text><text x="242" y="78">Email</text><text x="342" y="78">Photo</text></g>`;
-  else if (heading.includes("text")) drawing = `<rect x="135" y="48" width="250" height="62" rx="8" fill="#fff" stroke="#a8b8c9"/><text x="260" y="73" text-anchor="middle" font-size="13" fill="#30445b">Customer Name</text><text x="260" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#287b68">Ravi Kumar</text>`;
-  else if (heading.includes("number") || heading.includes("discrete") || heading.includes("continuous")) drawing = `<rect x="135" y="48" width="250" height="62" rx="8" fill="#fff" stroke="#a8b8c9"/><text x="260" y="72" text-anchor="middle" font-size="12" fill="#30445b">${heading.includes("continuous") ? "Measured value" : "Numeric value"}</text><text x="260" y="96" text-anchor="middle" font-size="20" font-weight="700" fill="#287b68">${heading.includes("continuous") ? "2.45 kg" : "12 items"}</text>`;
-  else if (heading.includes("date") || heading.includes("boolean")) drawing = `<rect x="120" y="48" width="130" height="62" rx="8" fill="#fff" stroke="#a8b8c9"/><rect x="270" y="48" width="130" height="62" rx="8" fill="#fff" stroke="#a8b8c9"/><text x="185" y="72" text-anchor="middle" font-size="11" fill="#30445b">DATE</text><text x="185" y="94" text-anchor="middle" font-size="13" fill="#287b68">17-Dec-2026</text><text x="335" y="72" text-anchor="middle" font-size="11" fill="#30445b">BOOLEAN</text><text x="335" y="94" text-anchor="middle" font-size="15" fill="#287b68">TRUE / FALSE</text>`;
-  else if (heading.includes("formula") || heading.includes("sum") || heading.includes("average") || heading.includes("min") || heading.includes("max") || heading.includes("count") || heading.includes("if") || heading.includes("operator")) drawing = `<rect x="105" y="42" width="300" height="74" rx="8" fill="#fff" stroke="#a8b8c9"/><text x="125" y="67" font-size="12" fill="#50657b">${esc(topic.example).slice(0, 48)}</text><path d="M125 82H385" stroke="#c4d0dc"/><text x="125" y="103" font-size="13" font-weight="700" fill="#287b68">Formula → calculated result</text>`;
-  else if (heading.includes("bar") || heading.includes("column chart") || heading.includes("chart")) drawing = `<path d="M130 112V42M130 112H390" stroke="#71859b" stroke-width="2"/><rect x="165" y="77" width="38" height="35" fill="#a8d8c9"/><rect x="230" y="58" width="38" height="54" fill="#79bda9"/><rect x="295" y="39" width="38" height="73" fill="#4f9f88"/><text x="260" y="132" text-anchor="middle" font-size="10" fill="#40566d">Category comparison</text>`;
-  else if (heading.includes("line chart")) drawing = `<path d="M120 112V40M120 112H395" stroke="#71859b" stroke-width="2"/><polyline points="140,95 205,82 270,90 335,55 385,43" fill="none" stroke="#398c76" stroke-width="4"/><g fill="#398c76"><circle cx="140" cy="95" r="4"/><circle cx="205" cy="82" r="4"/><circle cx="270" cy="90" r="4"/><circle cx="335" cy="55" r="4"/><circle cx="385" cy="43" r="4"/></g>`;
-  else if (heading.includes("duplicate")) drawing = `<rect x="125" y="43" width="270" height="25" rx="4" fill="#fff" stroke="#a8b8c9"/><rect x="125" y="74" width="270" height="25" rx="4" fill="#f8dfd8" stroke="#c98e7d"/><text x="145" y="60" font-size="11" fill="#30445b">Order ID 1042 · ₹850</text><text x="145" y="91" font-size="11" fill="#8a493b">Order ID 1042 · ₹850 · repeated</text>`;
-  else if (heading.includes("pivot") || heading.includes("summaris") || heading.includes("aggregation")) drawing = `<rect x="110" y="42" width="290" height="78" rx="6" fill="#fff" stroke="#9aadc0"/><rect x="111" y="43" width="288" height="20" fill="#b8e0d2"/><text x="125" y="57" font-size="10" fill="#30445b">Region</text><text x="245" y="57" font-size="10" fill="#30445b">Month</text><text x="335" y="57" font-size="10" fill="#30445b">Sum</text><g font-size="10" fill="#30445b"><text x="125" y="82">North</text><text x="245" y="82">Jan</text><text x="335" y="82">₹5,200</text><text x="125" y="105">South</text><text x="245" y="105">Jan</text><text x="335" y="105">₹4,800</text></g>`;
-  else if (heading.includes("lookup") || heading.includes("vlookup") || heading.includes("xlookup") || heading.includes("match")) drawing = `<rect x="105" y="48" width="125" height="60" rx="6" fill="#fff" stroke="#9aadc0"/><rect x="275" y="48" width="125" height="60" rx="6" fill="#fff" stroke="#9aadc0"/><text x="167" y="72" text-anchor="middle" font-size="11" fill="#30445b">Customer_ID</text><text x="167" y="92" text-anchor="middle" font-size="14" fill="#287b68">1042</text><path d="M235 78H267m-7 -6 7 6 -7 6" stroke="#398c76" stroke-width="2" fill="none"/><text x="337" y="72" text-anchor="middle" font-size="11" fill="#30445b">Matched city</text><text x="337" y="92" text-anchor="middle" font-size="14" fill="#287b68">Hyderabad</text>`;
-  else drawing = `<rect x="105" y="40" width="300" height="78" rx="8" fill="#fff" stroke="#b4c5d5"/><text x="255" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#30445b">${title}</text><text x="255" y="91" text-anchor="middle" font-size="10" fill="#557087">${example.slice(0, 55)}</text>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="510" height="150" viewBox="0 0 510 150"><rect width="510" height="150" rx="12" fill="#edf4f7"/><text x="20" y="20" font-size="10" fill="#648092">TOPIC EXAMPLE</text>${drawing}</svg>`;
-  return { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, alt: `Custom visual example for ${topic.heading}` };
+  else if (heading.includes("structured") || heading.includes("tidy data") || heading.includes("consistent values") || heading.includes("consistent labels") || heading.includes("structure matters") || heading.includes("choosing the right treatment") || heading.includes("difference matters")) {
+    const heads=["Order ID","Date","Product","Sales"];
+    const vals=[["1001","17-Dec","Notebook","2500"],["1002","17-Dec","Pen Set","180"],["1003","18-Dec","Bag","1200"]];
+    drawing=box(100,265,1000,235)+`<rect x="101" y="266" width="998" height="54" fill="${palette.mint}"/>`;
+    heads.forEach((h,c)=>drawing+=text(225+c*245,300,h,18,palette.ink,700,"middle"));
+    vals.forEach((row,r)=>row.forEach((v,c)=>drawing+=text(225+c*245,365+r*48,v,18,palette.ink,400,"middle")));
+    for(let c=1;c<4;c++) drawing+=`<path d="M${102+c*245} 265V500" stroke="${palette.line}"/>`;
+    for(let r=1;r<4;r++) drawing+=`<path d="M100 ${320+r*45}H1100" stroke="${palette.line}"/>`;
+    drawing+=text(100,535,"ONE ROW PER ORDER · ONE COLUMN PER FIELD · SAME FORMAT",17,palette.green,700);
+  }
+  else if (heading.includes("unstructured") || heading.includes("review") || heading.includes("email") || heading.includes("photograph")) {
+    drawing = ["CUSTOMER REVIEW","EMAIL MESSAGE","PRODUCT PHOTO"].map((v,i)=>box(100+i*340,285,300,165,"#fff",palette.line,14)+text(250+i*340,330,v,17,palette.green,700,"middle")+text(250+i*340,380,["“Delivery was late…”","Subject: Order issue","[Image file] "][i],16,palette.ink,400,"middle")+text(250+i*340,425,["Free text","Message content","Visual pixels"][i],14,palette.muted,400,"middle")).join("");
+    drawing+=text(600,510,"CONTENT DOES NOT FOLLOW ONE FIXED TABLE STRUCTURE",17,palette.green,700,"middle");
+  }
+  else if (heading.includes("nominal") || heading.includes("ordinal")) {
+    const nominal=heading.includes("nominal");
+    drawing=box(105,270,470,220,"#fff",palette.line,14)+box(625,270,470,220,"#fff",palette.line,14);
+    drawing+=text(340,315,"NOMINAL · LABELS",19,palette.green,700,"middle")+text(860,315,"ORDINAL · ORDERED",19,palette.green,700,"middle");
+    ["North","South","West"].forEach((v,i)=>drawing+=box(145,340+i*43,390,34,i===0?palette.mint:"#f5f8fa",palette.line,6)+text(340,363+i*43,v,16,palette.ink,500,"middle"));
+    ["Low","Medium","High"].forEach((v,i)=>drawing+=box(665,340+i*43,390,34,i===2?palette.gold:"#f5f8fa",palette.line,6)+text(860,363+i*43,v,16,palette.ink,500,"middle"));
+    drawing+=text(600,535,nominal?"CATEGORIES HAVE NO NATURAL RANKING":"CATEGORIES HAVE A MEANINGFUL ORDER",16,palette.muted,700,"middle");
+  }
+  else if (heading.includes("date") || heading.includes("boolean")) {
+    drawing=box(100,275,455,190,"#fff",palette.line,14)+box(645,275,455,190,"#fff",palette.line,14);
+    drawing+=text(327,320,"DATE FIELD",19,palette.green,700,"middle")+text(327,380,"17-Dec-2026",30,palette.ink,700,"middle")+text(872,320,"BOOLEAN FIELD",19,palette.green,700,"middle")+box(710,350,145,64,palette.mint,palette.line,9)+box(890,350,145,64,palette.red,palette.line,9)+text(782,390,"TRUE",22,palette.green,700,"middle")+text(962,390,"FALSE",22,"#a14e3f",700,"middle");
+    drawing+=text(600,535,"DATES SUPPORT TIME ANALYSIS · BOOLEAN VALUES STORE YES / NO STATES",16,palette.muted,700,"middle");
+  }
+  else if (heading.includes("text") || heading.includes("customer name")) {
+    drawing=box(100,275,1000,215,"#fff",palette.line,12)+`<rect x="101" y="276" width="998" height="52" fill="${palette.mint}"/>`+text(145,310,"Customer Name",18,palette.ink,700)+text(530,310,"Product",18,palette.ink,700)+text(850,310,"Customer Note",18,palette.ink,700)+text(145,380,"Ravi Kumar",21,palette.green,700)+text(530,380,"Notebook",21,palette.ink,500)+text(850,380,"“Need gift wrap”",19,palette.ink,400)+text(145,445,"TEXT VALUES DESCRIBE PEOPLE, ITEMS OR CATEGORIES",17,palette.muted,700);
+  }
+  else if (heading.includes("number") || heading.includes("discrete") || heading.includes("continuous")) {
+    const discrete=heading.includes("discrete");
+    drawing=box(110,275,450,195,"#fff",palette.line,14)+box(640,275,450,195,"#fff",palette.line,14);
+    drawing+=text(335,320,"DISCRETE · COUNTED",18,palette.green,700,"middle")+text(335,385,"12 items",30,palette.ink,700,"middle")+text(865,320,"CONTINUOUS · MEASURED",18,palette.green,700,"middle")+text(865,385,"2.45 kg",30,palette.ink,700,"middle")+text(600,535,discrete?"COUNTS USE WHOLE VALUES · MEASUREMENTS CAN INCLUDE DECIMALS":"NUMERIC DATA CAN BE COUNTED OR MEASURED",16,palette.muted,700,"middle");
+  }
+  else if (heading.includes("formula") || heading.includes("equals sign") || heading.includes("operator") || heading.includes("reference") || heading.includes("sum") || heading.includes("average") || heading.includes("min") || heading.includes("max") || heading.includes("count") || heading === "if" || heading.includes("and and or") || heading.includes("sumif") || heading.includes("countif") || heading.includes("criteria") || heading.includes("calculation order") || heading.includes("brackets") || heading.includes("decision-making") || heading.includes("check your results")) {
+    const formula=heading.includes("average")?"=AVERAGE(E2:E5)":heading.includes("min")?"=MIN(E2:E5)":heading.includes("max")?"=MAX(E2:E5)":heading.includes("countif")?"=COUNTIF(C2:C20,\"North\")":heading.includes("sumif")?"=SUMIF(C2:C20,\"North\",E2:E20)":heading === "if"?"=IF(E2>1000,\"High\",\"Low\")":heading.includes("count")?"=COUNTA(B2:B20)":heading.includes("absolute")?"=$F$1*E2":heading.includes("relative")?"=E2*F2":heading.includes("mixed")?"=$A2*B$1": "=SUM(E2:E5)";
+    drawing=box(100,275,1000,205,"#fff",palette.line,14)+text(145,320,"SPREADSHEET FORMULA BAR",17,palette.muted,700)+box(135,345,930,72,palette.blue,palette.line,8)+text(165,390,formula,27,palette.green,700)+text(145,455,"INPUT CELLS  →  FUNCTION / OPERATOR  →  CALCULATED RESULT",17,palette.ink,700);
+    drawing+=text(600,535,"CHECK THE CELL REFERENCES, CONDITIONS AND RESULT BEFORE COPYING",16,palette.muted,700,"middle");
+  }
+  else if (heading.includes("sort") || heading.includes("ascending") || heading.includes("descending") || heading.includes("filter") || heading.includes("top and bottom") || heading.includes("highlight") || heading.includes("data bars") || heading.includes("colour scale") || heading.includes("icon set") || heading.includes("validation") || heading.includes("dropdown") || heading.includes("duplicate") || heading.includes("headers") || heading.includes("selected range") || heading.includes("multiple conditions") || heading.includes("business use") || heading.includes("format as a table")) {
+    const filter=heading.includes("filter")||heading.includes("condition");
+    const dup=heading.includes("duplicate");
+    drawing=box(100,260,1000,245,"#fff",palette.line,12)+`<rect x="101" y="261" width="998" height="48" fill="${palette.mint}"/>`;
+    ["Order ID","Region","Product","Sales"].forEach((v,i)=>drawing+=text(220+i*245,292,v,17,palette.ink,700,"middle"));
+    const vals=[["1001","North","Notebook","2500"],["1002","South","Pen Set","180"],["1003","North","Backpack","1200"],["1003","North","Backpack","1200"]];
+    vals.forEach((row,r)=>{const highlight=dup&&r===3; const show=filter&&r===1; if(highlight||show) drawing+=`<rect x="102" y="${309+r*47}" width="996" height="46" fill="${highlight?palette.red:palette.gold}"/>`; row.forEach((v,c)=>drawing+=text(220+c*245,339+r*47,v,16,highlight?"#984b3e":palette.ink,highlight?700:400,"middle"));});
+    drawing+=text(600,535,dup?"REPEATED RECORDS MUST BE CHECKED BEFORE REMOVAL":filter?"FILTER SHOWS MATCHING ROWS · OTHER RECORDS ARE HIDDEN, NOT DELETED":"SORT THE ENTIRE TABLE SO EACH RECORD STAYS TOGETHER",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("chart") || heading.includes("visual") || heading.includes("compare categories") || heading.includes("horizontal bars") || heading.includes("histogram") || heading.includes("scatter") || heading.includes("part-to-whole") || heading.includes("axes") || heading.includes("legend") || heading.includes("clutter") || heading.includes("colour carefully") || heading.includes("insight") || heading.includes("interpret carefully") || all.includes("chart")) {
+    const line=heading.includes("line chart"), scatter=heading.includes("scatter"), hist=heading.includes("histogram"), part=heading.includes("part-to-whole");
+    drawing=box(100,250,1000,260,"#fff",palette.line,12)+text(135,285,"ZENVO MART SALES VISUAL",17,palette.muted,700);
+    drawing+=`<path d="M170 460V315M170 460H1030" stroke="#66798b" stroke-width="2"/>`;
+    if(line){drawing+=`<polyline points="230,420 390,390 550,405 710,345 870,365 990,315" fill="none" stroke="#31836a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;["230,420","390,390","550,405","710,345","870,365","990,315"].forEach(pt=>{const [x,y]=pt.split(',');drawing+=`<circle cx="${x}" cy="${y}" r="8" fill="#31836a"/>`;});}
+    else if(scatter){[[250,420],[330,390],[420,410],[500,355],[610,365],[700,330],[820,345],[950,295]].forEach(([x,y])=>drawing+=`<circle cx="${x}" cy="${y}" r="9" fill="#4b9b82"/>`);drawing+=`<path d="M230 435L970 300" stroke="#d39a22" stroke-width="3" stroke-dasharray="9 7"/>`;}
+    else if(hist){[55,95,145,105,65,35].forEach((h,i)=>drawing+=`<rect x="235" y="${460-h}" width="85" height="${h}" fill="#79bca6" stroke="#fff"/>`);}
+    else if(part){[220,390,560,730].forEach((x,i)=>drawing+=`<rect x="${x}" y="${460-[125,95,70,45][i]}" width="105" height="${[125,95,70,45][i]}" fill="${["#3c8b70","#79bca6","#a9d9c9","#d8eee5"][i]}"/>`);}
+    else {[85,140,190,115].forEach((h,i)=>drawing+=`<rect x="${235+i*180}" y="${460-h}" width="95" height="${h}" fill="${i===2?"#3c8b70":"#8ccbb6"}"/>`);}
+    drawing+=text(600,535,line?"LINE CHART · CHANGE OVER TIME":scatter?"SCATTER CHART · RELATIONSHIP BETWEEN TWO NUMERIC VALUES":hist?"HISTOGRAM · DISTRIBUTION ACROSS VALUE BINS":part?"CATEGORY CONTRIBUTION TO A TOTAL":"BAR CHART · COMPARE CATEGORY VALUES",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("lookup") || heading.includes("vlookup") || heading.includes("xlookup") || heading.includes("match") || heading.includes("index") || heading.includes("missing match") || heading.includes("unmatched") || heading.includes("separate datasets") || heading.includes("unique identifiers") || heading.includes("combine them") || heading.includes("choose carefully") || heading.includes("iferror") || all.includes("lookup")) {
+    drawing=box(95,260,420,225,"#fff",palette.line,12)+box(685,260,420,225,"#fff",palette.line,12)+text(305,300,"CUSTOMERS TABLE",18,palette.green,700,"middle")+text(895,300,"ORDERS TABLE",18,palette.green,700,"middle");
+    [["Customer ID","1042"],["Name","Ravi Kumar"],["City","Hyderabad"]].forEach((r,i)=>drawing+=text(135,350+i*42,`${r[0]}:`,16,palette.muted,600)+text(330,350+i*42,r[1],17,palette.ink,700,"middle"));
+    [["Order ID","5001"],["Customer ID","1042"],["Sales","₹2,500"]].forEach((r,i)=>drawing+=text(725,350+i*42,`${r[0]}:`,16,palette.muted,600)+text(920,350+i*42,r[1],17,palette.ink,700,"middle"));
+    drawing+=`<path d="M515 375H675m-12 -10 12 10 -12 10" fill="none" stroke="${palette.green}" stroke-width="4"/>`+text(600,535,"MATCH THE SAME UNIQUE KEY TO BRING RELATED FIELDS TOGETHER",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("pivot") || heading.includes("rows area") || heading.includes("columns area") || heading.includes("values area") || heading.includes("filters area") || heading.includes("cross-tab") || heading.includes("slicer") || heading.includes("refresh") || heading.includes("summaris") || heading.includes("group dates") || heading.includes("explore different views") || heading.includes("interactive reporting") || heading.includes("explain the result")) {
+    drawing=box(95,250,430,260,"#fff",palette.line,12)+box(620,250,485,260,"#fff",palette.line,12)+text(310,290,"SOURCE DATA",18,palette.green,700,"middle")+text(860,290,"PIVOT SUMMARY",18,palette.green,700,"middle");
+    ["North · Jan · ₹5,200","South · Jan · ₹4,800","North · Feb · ₹6,100","South · Feb · ₹4,400"].forEach((v,i)=>drawing+=text(135,345+i*39,v,16,palette.ink,500));
+    drawing+=text(570,390,"→",44,palette.green,700,"middle");
+    ["Region       Jan       Feb","North       5,200     6,100","South       4,800     4,400","Grand total 10,000   10,500"].forEach((v,i)=>drawing+=text(665,345+i*43,v,16,palette.ink,i===0?700:500));
+    drawing+=text(600,535,"DRAG FIELDS INTO ROWS, COLUMNS, VALUES OR FILTERS TO CHANGE THE SUMMARY",15,palette.green,700,"middle");
+  }
+  else if (heading.includes("quality") || heading.includes("garbage") || heading.includes("clean") || heading.includes("trim") || heading.includes("blank") || heading.includes("missing") || heading.includes("accuracy") || heading.includes("completeness") || heading.includes("validity") || heading.includes("profile") || heading.includes("preserve") || heading.includes("document") || heading.includes("identify before removing") || heading.includes("find and replace") || heading.includes("prepare the data")) {
+    drawing=box(95,255,455,235,"#fff",palette.line,12)+box(650,255,455,235,"#fff",palette.line,12)+text(320,295,"RAW DATA",18,"#a14e3f",700,"middle")+text(875,295,"CLEANED DATA",18,palette.green,700,"middle");
+    const raw=[["Ravi  ","17/12/26","2500"],["ravi","17-Dec-26","2,500"],["Priya","","180"]];
+    const clean=[["Ravi","17-Dec-2026","2500"],["Priya","17-Dec-2026","180"],["Amit","18-Dec-2026","1200"]];
+    raw.forEach((r,i)=>r.forEach((v,c)=>drawing+=text(145+c*130,355+i*42,v||"(blank)",16,"#a14e3f",500)));
+    clean.forEach((r,i)=>r.forEach((v,c)=>drawing+=text(700+c*130,355+i*42,v,16,palette.green,500)));
+    drawing+=`<path d="M555 370H640m-12 -9 12 9 -12 9" fill="none" stroke="${palette.green}" stroke-width="4"/>`+text(600,535,"STANDARDISE FORMATS · INVESTIGATE BLANKS · CHECK DUPLICATES · VALIDATE",15,palette.green,700,"middle");
+  }
+  else if (heading.includes("what is data") || heading.includes("what is information") || heading.includes("what is an insight")) {
+    const stages=[["RAW DATA","Order 1001 · ₹2,500","Individual facts"],["INFORMATION","Daily sales · ₹50,000","Organised summary"],["INSIGHT","Weekend sales rise","Meaning + business action"]];
+    stages.forEach((c,i)=>{const x=85+i*365; drawing+=box(x,285,320,185,i===0?palette.blue:i===2?palette.mint:"#fff",palette.line,14)+text(x+160,330,c[0],19,palette.green,700,"middle")+text(x+160,385,c[1],19,palette.ink,700,"middle")+text(x+160,430,c[2],15,palette.muted,500,"middle");if(i<2)drawing+=text(x+340,385,"→",30,palette.green,700,"middle");});
+    drawing+=text(600,535,"RAW FACTS BECOME USEFUL WHEN THEY ARE ORGANISED AND INTERPRETED",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("business goal")) {
+    [["GOAL","Understand spending"],["MEASURE","Track income + expenses"],["OUTPUT","Dashboard + action"]].forEach((c,i)=>{const x=105+i*360; drawing+=box(x,290,300,165,i===2?palette.mint:"#fff",palette.line,14)+text(x+150,335,c[0],18,palette.green,700,"middle")+text(x+150,390,c[1],18,palette.ink,600,"middle");if(i<2)drawing+=text(x+325,380,"→",30,palette.green,700,"middle");});
+    drawing+=text(600,535,"A PROJECT STARTS WITH A CLEAR GOAL AND A MEASURABLE RESULT",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("total spend") || heading.includes("savings rate") || heading.includes("biggest category")) {
+    drawing=box(100,270,300,195,palette.mint,palette.line,14)+box(450,270,300,195,"#fff",palette.line,14)+box(800,270,300,195,"#fff",palette.line,14);
+    drawing+=text(250,315,"TOTAL SPEND",18,palette.green,700,"middle")+text(250,380,"₹68,300",31,palette.ink,700,"middle")+text(600,315,"SAVINGS RATE",18,palette.green,700,"middle")+text(600,380,"24%",31,palette.ink,700,"middle")+text(950,315,"TOP CATEGORY",18,palette.green,700,"middle")+text(950,380,"Rent · 35%",26,palette.ink,700,"middle")+text(600,535,"KPIs TURN MANY TRANSACTIONS INTO A FEW USEFUL PERFORMANCE MEASURES",15,palette.green,700,"middle");
+  }
+  else if (heading.includes("describe the finding") || heading.includes("explain why it matters") || heading.includes("recommend one action")) {
+    const steps=[["FINDING","Food spending rose ₹1,200"],["MEANING","Food is now the 2nd-largest category"],["ACTION","Set a weekly food budget"]];
+    steps.forEach((c,i)=>{const x=95+i*365; drawing+=box(x,285,320,185,i===2?palette.mint:"#fff",palette.line,14)+text(x+160,330,c[0],18,palette.green,700,"middle")+text(x+160,385,c[1],17,palette.ink,600,"middle");if(i<2)drawing+=text(x+340,380,"→",30,palette.green,700,"middle");});
+    drawing+=text(600,535,"A GOOD INSIGHT NOTE CONNECTS EVIDENCE TO ONE PRACTICAL ACTION",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("stretch goal")) {
+    drawing=box(110,270,980,210,"#fff",palette.line,14)+text(150,315,"CATEGORY",17,palette.muted,700)+text(500,315,"BUDGET",17,palette.muted,700)+text(770,315,"ACTUAL",17,palette.muted,700)+text(150,375,"Food",20,palette.ink,600)+text(500,375,"₹8,000",20,palette.ink,600)+box(700,340,300,50,palette.red,"#d99b8f",8)+text(850,373,"₹9,200 · OVER",18,"#984b3e",700,"middle")+text(150,435,"Conditional formatting highlights the category that exceeds its budget.",17,palette.green,600);
+  }
+  else if (heading.includes("project rubric")) {
+    const scores=[["Correctness",30],["Insight",25],["Clarity + visuals",20],["Process",15],["Creativity",10]];
+    scores.forEach((r,i)=>{const y=285+i*45; drawing+=text(140,y+19,r[0],17,palette.ink,600)+`<rect x="420" y="${y}" width="520" height="25" rx="7" fill="#edf1f4"/><rect x="420" y="${y}" width="${520*r[1]/30}" height="25" rx="7" fill="#79bca6"/>`+text(985,y+19,`${r[1]} pts`,16,palette.green,700,"end");});
+    drawing+=text(600,535,"TOTAL SCORE = 100 POINTS",17,palette.green,700,"middle");
+  }
+  else if (heading.includes("descriptive") || heading.includes("diagnostic") || heading.includes("predictive") || heading.includes("prescriptive") || heading.includes("analysis type")) {
+    const cards=[["DESCRIPTIVE","What happened?","Last week: ₹2.4 lakh"],["DIAGNOSTIC","Why did it happen?","Stock-out in one category"],["PREDICTIVE","What may happen?","Demand may rise"],["PRESCRIPTIVE","What should we do?","Reorder before weekend"]];
+    cards.forEach((c,i)=>{const x=85+i*270; drawing+=box(x,280,240,180,i===0?palette.mint:"#fff",palette.line,12)+text(x+120,320,c[0],15,palette.green,700,"middle")+text(x+120,365,c[1],16,palette.ink,700,"middle")+text(x+120,415,c[2],14,palette.muted,500,"middle");});
+    drawing+=text(600,535,"FOUR DIFFERENT QUESTIONS · FOUR DIFFERENT PURPOSES",16,palette.green,700,"middle");
+  }
+  else if (heading.includes("ask") || heading.includes("collect") || heading.includes("analyse") || heading.includes("visualise") || heading.includes("decide") || heading.includes("business question") || heading.includes("data analysis") || heading.includes("analyst") || heading.includes("excel") || heading.includes("sql") || heading.includes("python") || heading.includes("power bi") || heading.includes("insight")) {
+    const stages=["ASK","COLLECT","CLEAN","ANALYSE","VISUALISE","DECIDE"];
+    stages.forEach((v,i)=>{const x=75+i*180; drawing+=box(x,320,155,100,i===0?palette.mint:"#fff",palette.line,12)+text(x+77,360,v,16,palette.green,700,"middle")+text(x+77,392,["Question","Records","Quality","Patterns","Chart","Action"][i],14,palette.muted,500,"middle"); if(i<5)drawing+=text(x+166,380,"→",25,palette.green,700,"middle");});
+    drawing+=text(600,535,"FOLLOW THE EVIDENCE FROM A CLEAR QUESTION TO A BUSINESS ACTION",16,palette.green,700,"middle");
+  }
+  else {
+    // Every remaining concept receives a worked-example diagram, never a title-only placeholder.
+    drawing=box(95,255,1010,245,"#fff",palette.line,12)+text(140,300,"CONCEPT",16,palette.muted,700)+text(140,350,topic.heading,24,palette.green,700)+text(140,405,"BUSINESS EXAMPLE",16,palette.muted,700)+text(140,450,short(topic.example,90),18,palette.ink,500)+text(600,535,"READ THE EXAMPLE AS A REAL ZENVO MART DATA TASK",16,palette.green,700,"middle");
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600"><rect width="1200" height="600" rx="22" fill="#fbfcfd" stroke="#dce5e8" stroke-width="3"/><rect x="28" y="25" width="270" height="40" rx="10" fill="#e8f3ed"/><text x="48" y="52" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#287b61">TOPIC EXAMPLE</text><text x="45" y="115" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#23364a">${label}</text><text x="45" y="158" font-family="Arial,sans-serif" font-size="19" fill="#3c4c5c">${description}</text>${drawing}<rect x="45" y="555" width="1110" height="32" rx="8" fill="#fff5dc" stroke="#f2e5bf"/><text x="65" y="578" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#4d4a3c">EXAMPLE: ${example}</text></svg>`;
+  return { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, alt: `Worked teaching example showing ${topic.heading} with Zenvo Mart data` };
+}
+
+function getTopicLearningSections(topic: Topic) {
+  const h = topic.heading.toLowerCase();
+  let how = "Start by identifying the field or result involved. Look at the example, check what each value represents, and follow the same rule consistently across the dataset. Then verify the result against the original records before using it in a report.";
+  let why = "This matters because analysts need consistent, trustworthy evidence. A clear method makes the work easier to explain, repeat and check, and helps managers make decisions based on the same understanding of the data.";
+  if (/row|column|cell|range|variable per|observation per/.test(h)) {
+    how = "Find the field names in the header row first. Read across a row to understand one complete record, then read down a column to compare the same field across many records. A cell is the intersection of one row and one column, while a range is a selected block of cells. Always keep the values that belong to one record together when sorting or filtering.";
+    why = "A well-organised spreadsheet prevents values from becoming separated from the records they describe. It also makes formulas, filters, pivot tables and charts work more reliably.";
+  } else if (/text|number|date|boolean|structured|unstructured|structure|nominal|ordinal|discrete|continuous|tidy data/.test(h)) {
+    how = "Identify what each value represents before choosing how to store or analyse it. Text is used for names and labels, numbers for quantities, dates for time, and Boolean values for true/false states. Categorical values may be nominal or ordinal, while numeric values may be counted or measured. Keep one variable in each column and use a consistent format so the spreadsheet or analysis tool interprets each field correctly.";
+    why = "The data type controls which operations make sense. A date can be grouped by month, a number can be summed or averaged, and a category can be counted or compared. If a value is stored in the wrong form, formulas, filters and charts may produce incorrect results.";
+  } else if (/formula|sum|average|min|max|count|\bif\b|\band\b|\bor\b|operator|criteria|calculation|bracket|reference|equals/.test(h)) {
+    how = "Begin every spreadsheet formula with an equals sign. Select the input cells or ranges, choose the correct function or operator, and check whether the cell references should move when the formula is copied. Use parentheses to make calculation order clear. After entering the formula, test it with a small example and compare the result with a manual calculation.";
+    why = "Formulas make calculations repeatable and reduce manual work. Correct references and criteria are essential: a formula can look valid but still return the wrong answer if it points to the wrong cells or tests the wrong condition.";
+  } else if (/sort|filter|duplicate|highlight|data bar|colour scale|icon set|top and bottom|validation|dropdown|header|selected range/.test(h)) {
+    how = "Select the complete dataset, including all related columns and the header row. Apply the rule to the intended range, preview which records are affected, and confirm that every row stays intact. For filters, remember that unmatched rows are hidden rather than deleted. For duplicate checks, inspect the matching key and confirm whether the records are truly repeated before removing anything.";
+    why = "These tools help analysts find records, compare values and prevent invalid entries without changing the meaning of the dataset. Applying them to the wrong range can misalign records or hide important evidence.";
+  } else if (/chart|visual|bar|line|scatter|histogram|part-to-whole|axis|legend|clutter|colour|insight/.test(h)) {
+    how = "Write the question the chart must answer before choosing a visual. Identify the measure, categories or time period, then select a chart that matches the task. Add a clear title, readable labels and units. Check the axis scale and legend, remove decoration that does not add meaning, and write one sentence describing the main pattern.";
+    why = "A chart is useful only when the audience can read it correctly. The right visual makes comparisons and trends easier to notice, while poor scales, missing labels or unnecessary effects can create a misleading message.";
+  } else if (/lookup|vlookup|xlookup|match|index|unmatched|missing match|unique identifier|key/.test(h)) {
+    how = "Choose a field that identifies the same entity in both datasets, such as Customer ID. Check that the key is consistent and, where required, unique. Search for that key in the lookup table and return the requested field. Decide whether an exact match is required, handle missing matches visibly, and review unmatched IDs instead of silently ignoring them.";
+    why = "Lookups connect information stored in separate tables. A wrong or duplicated key can attach a sale to the wrong customer, so key quality and match behaviour must be checked before reporting.";
+  } else if (/pivot|summaris|cross-tab|rows area|columns area|values area|filters area|slicer|refresh|group dates/.test(h)) {
+    how = "Start with a tidy source table where each column has one field and each row is one record. Place grouping fields in Rows or Columns, numeric measures in Values, and optional restrictions in Filters or Slicers. Choose the correct summary such as Sum, Count or Average, group dates consistently, and refresh the pivot after the source data changes.";
+    why = "Pivot tables summarise large datasets quickly and let managers explore the same data from different angles. Checking the source range and aggregation method prevents incomplete or misleading summaries.";
+  } else if (/quality|garbage|clean|trim|blank|missing|accuracy|completeness|validity|profile|preserve|document|duplicate/.test(h)) {
+    how = "Keep an untouched copy of the raw data. Profile the fields, identify blanks, inconsistent labels, extra spaces, invalid formats and possible duplicates. Apply a documented cleaning rule, keep a record of what changed, and validate the cleaned result by checking row counts, totals and sample records against the original.";
+    why = "Poor-quality input creates poor-quality analysis. Documented cleaning protects the original evidence, makes the process repeatable and gives the team confidence that changes were made carefully rather than guessed.";
+  } else if (/total spend|savings rate|biggest category|kpi|business goal|project rubric|stretch goal|describe the finding|explain why|recommend one action/.test(h)) {
+    how = "Choose a measure that directly supports the project goal, define the time period, and calculate it from the cleaned records. Check that the numerator and denominator use the same period and that totals reconcile to the source data. Present the result with a clear label, unit and short explanation, then connect it to a practical action the business or project owner can take.";
+    why = "A useful KPI or insight makes a large dataset easier to act on. Clear definitions prevent teams from comparing different measures, while an evidence-based recommendation shows how the analysis supports a real decision.";
+  } else if (/descriptive|diagnostic|predictive|prescriptive|data analysis|business question|why businesses|ask|collect|analyse|visualise|decide|analyst|excel|sql|python|power bi|insight|information|data\?/.test(h)) {
+    how = "Translate the business concern into a measurable question, collect only the records needed, and check their quality before analysis. Summarise or compare the data, look for patterns that answer the question, and explain the evidence in plain language. Finish with a practical action and a way to measure whether that action worked.";
+    why = "This connects technical work to a business outcome. The manager does not need calculations alone; they need a trustworthy explanation of what happened, what it may mean and what should be checked or changed next.";
+  }
+  return [
+    { title: "Understand the concept", body: topic.explanation },
+    { title: "How it works in practice", body: how },
+    { title: "Zenvo Mart example", body: topic.example },
+    { title: "Why this matters to a Data Analyst", body: why }
+  ];
 }
 
 function topicDiagram(topic: Topic) {
@@ -185,7 +365,7 @@ export default function DayPlayer() {
       title: `Learning Slide ${index + 1}`,
       topics: orderedTopics.slice(index * 3, index * 3 + 3),
     }));
-  }, [isProject, lesson]);
+  }, [isProject, lesson, n]);
   const quizQuestions = useMemo<Question[]>(() => isBoss ? bossQuestions : isProject ? projectQuestions : lesson?.quiz ?? [], [isBoss, isProject, lesson]);
   const allTopics = useMemo(() => daySlides.flatMap((slide, slideNumber) =>
     slide.topics.map((topic, topicNumber) => ({
@@ -395,7 +575,12 @@ export default function DayPlayer() {
                     <h1>{selectedTopic.heading}</h1>
                   </div>
                   <div className="full-topic-reading">
-                    <p>{selectedTopic.explanation} {selectedTopic.example}</p>
+                    {getTopicLearningSections(selectedTopic).map((section) => (
+                      <section className="topic-reading-section" key={section.title}>
+                        <h2>{section.title}</h2>
+                        <p>{section.body}</p>
+                      </section>
+                    ))}
                   </div>
                   <figure className="topic-example-visual">
                     <img
@@ -461,13 +646,13 @@ export default function DayPlayer() {
         @media(prefers-reduced-motion:reduce){.day-shell *{scroll-behavior:auto!important;transition:none!important}}
 
         /* Full explanation is a continuous reading paragraph; the diagram is specific to the selected topic. */
-        .full-topic-heading{padding:34px 0 16px;border-bottom:0}.full-topic-reading{max-width:980px;padding:8px 0 28px}.full-topic-reading p{margin:0;color:#d4e2f6;font-size:15px;line-height:2.05;letter-spacing:.05px}.topic-specific-diagram{margin:10px 0 8px;padding:22px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}.topic-diagram-flow{display:flex;align-items:stretch;justify-content:center;gap:9px;flex-wrap:wrap}.topic-diagram-step{flex:1 1 135px;min-width:110px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 10px;border:1px solid #38618d;border-radius:13px;background:#17365d;color:#f2f7ff}.topic-diagram-step>span{font-size:9px;font-weight:900;letter-spacing:1px;color:#80dcff;margin-bottom:8px}.topic-diagram-step b{font-size:13px;line-height:1.45;white-space:pre-line}.topic-diagram-step small{font-size:10px;color:#a9c7e8;line-height:1.45;margin-top:5px}.topic-diagram-arrow{display:grid;place-items:center;color:#73d5ff;align-self:center}.topic-specific-diagram>p{margin:15px 0 0;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
+        .full-topic-heading{padding:34px 0 16px;border-bottom:0}.full-topic-reading{max-width:1040px;padding:8px 0 24px;display:grid;gap:20px}.topic-reading-section{padding:0 0 17px;border-bottom:1px solid #294363}.topic-reading-section h2{margin:0 0 8px;color:#8fd7bd;font-size:17px;font-weight:750;letter-spacing:.2px}.full-topic-reading p{margin:0;color:#e0e9f4;font-size:15px;line-height:1.95;letter-spacing:.05px}.topic-specific-diagram{margin:10px 0 8px;padding:22px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}.topic-diagram-flow{display:flex;align-items:stretch;justify-content:center;gap:9px;flex-wrap:wrap}.topic-diagram-step{flex:1 1 135px;min-width:110px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 10px;border:1px solid #38618d;border-radius:13px;background:#17365d;color:#f2f7ff}.topic-diagram-step>span{font-size:9px;font-weight:900;letter-spacing:1px;color:#80dcff;margin-bottom:8px}.topic-diagram-step b{font-size:13px;line-height:1.45;white-space:pre-line}.topic-diagram-step small{font-size:10px;color:#a9c7e8;line-height:1.45;margin-top:5px}.topic-diagram-arrow{display:grid;place-items:center;color:#73d5ff;align-self:center}.topic-specific-diagram>p{margin:15px 0 0;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
 
 
-        .topic-example-visual{width:min(100%,520px);margin:14px auto 10px;padding:6px;border:1px solid #d6e2e8;border-radius:12px;background:#f4f8fa}
-        .topic-example-visual img{display:block;width:100%;height:auto;max-height:155px;object-fit:contain;object-position:center;border-radius:8px;background:#edf4f7;image-rendering:auto}
-        .topic-example-visual figcaption{margin:5px 0 1px;text-align:center;color:#607789;font-size:10px;line-height:1.5}
-        @media(max-width:640px){.topic-example-visual{padding:5px}.topic-example-visual img{max-height:130px}}
+        .topic-example-visual{width:min(100%,980px);margin:18px auto 16px;padding:9px;border:1px solid #d6e2e8;border-radius:14px;background:#fbfcfd}
+        .topic-example-visual img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;border-radius:9px;background:#fbfcfd;image-rendering:auto}
+        .topic-example-visual figcaption{margin:7px 0 2px;text-align:center;color:#607789;font-size:12px;line-height:1.5}
+        @media(max-width:640px){.topic-example-visual{padding:5px}.full-topic-reading p{font-size:14px;line-height:1.85}.topic-reading-section h2{font-size:16px}}
 
         /* Topic learning views styled to match the original dark-blue website design */
         .learning-area{min-height:280px}
