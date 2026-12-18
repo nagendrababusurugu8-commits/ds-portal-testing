@@ -380,6 +380,8 @@ export default function DayPlayer() {
   const [task, setTask] = useState("");
   const [practiceWork, setPracticeWork] = useState("");
   const [done, setDone] = useState(false);
+  const [isLocked, setIsLocked] = useState(n > 1);
+  const [lockChecking, setLockChecking] = useState(n > 1);
   const [earnedXp, setEarnedXp] = useState(0);
   const [practiceXp, setPracticeXp] = useState(0);
   const [quizXp, setQuizXp] = useState(0);
@@ -402,27 +404,61 @@ export default function DayPlayer() {
 
   useEffect(() => {
     let active = true;
+    setIsLocked(n > 1);
+    setLockChecking(n > 1);
     async function loadProgress() {
       try {
-        const response = await fetch("/api/progress");
-        if (!response.ok) return;
+        const response = await fetch("/api/progress", { cache: "no-store" });
+        if (!response.ok) throw new Error("Progress could not be checked.");
         const data = await response.json();
-        const saved = (data.progress ?? []).find((item: { day: number }) => Number(item.day) === n);
-        if (active && saved) {
-          setDone(saved.status === "completed");
-          setEarnedXp(Number(saved.xp_earned ?? 0));
-          setPracticeXp(Number(saved.practice_xp_earned ?? 0));
-          setQuizXp(Number(saved.quiz_xp_earned ?? 0));
-          setPracticeAwarded(Number(saved.practice_xp_earned ?? 0) >= 50);
-          setQuizAwarded(Boolean(saved.quiz_completed));
+        const records = Array.isArray(data.progress) ? data.progress : [];
+        const completedDays = new Set<number>(
+          records
+            .filter((item: { day?: number; status?: string }) => item.status === "completed")
+            .map((item: { day?: number }) => Number(item.day))
+        );
+        const allEarlierDaysComplete = n === 1 || Array.from(
+          { length: n - 1 }, (_, index) => index + 1
+        ).every((day) => completedDays.has(day));
+        const saved = records.find((item: { day: number }) => Number(item.day) === n);
+        if (active) {
+          setIsLocked(!allEarlierDaysComplete);
+          if (saved) {
+            setDone(saved.status === "completed");
+            setEarnedXp(Number(saved.xp_earned ?? 0));
+            setPracticeXp(Number(saved.practice_xp_earned ?? 0));
+            setQuizXp(Number(saved.quiz_xp_earned ?? 0));
+            setPracticeAwarded(Number(saved.practice_xp_earned ?? 0) >= 50);
+            setQuizAwarded(Boolean(saved.quiz_completed));
+          }
         }
-      } catch { /* Progress can still be saved later. */ }
+      } catch {
+        // Fail closed: do not unlock later days when progress cannot be verified.
+        if (active) setIsLocked(n > 1);
+      } finally {
+        if (active) setLockChecking(false);
+      }
     }
     loadProgress();
     return () => { active = false; };
   }, [n]);
 
   if (!d) return <div className="day-shell"><main className="day-main"><h2>Lesson not found</h2><Link href="/">Return to Learning Space</Link></main></div>;
+
+  if (lockChecking || isLocked) {
+    return (
+      <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: "24px", background: "#f3f7fc", color: "#24364b", fontFamily: "Arial, sans-serif" }}>
+        <section style={{ width: "100%", maxWidth: "520px", padding: "36px", border: "1px solid #d7e3ef", borderRadius: "22px", background: "#fff", textAlign: "center", boxShadow: "0 14px 40px rgba(45, 85, 125, .10)" }}>
+          <div style={{ width: "64px", height: "64px", margin: "0 auto 18px", display: "grid", placeItems: "center", borderRadius: "20px", background: "#e7f1fb", color: "#3478b7" }}><ShieldCheck size={30} /></div>
+          <p style={{ margin: "0 0 8px", color: "#3478b7", fontSize: "11px", fontWeight: 800, letterSpacing: "1.5px" }}>LEARNING PATH LOCK</p>
+          <h1 style={{ margin: "0 0 12px", fontSize: "28px", color: "#24364b" }}>{lockChecking ? "Checking your progress..." : `Day ${n} is locked`}</h1>
+          <p style={{ margin: "0 auto 24px", maxWidth: "390px", color: "#61778f", fontSize: "14px", lineHeight: 1.7 }}>{lockChecking ? "Please wait while we check your saved course progress." : `Complete Day ${n - 1} first to unlock Day ${n}. Each day opens after the previous day is marked complete.`}</p>
+          {!lockChecking && <Link href={`/day/${n - 1}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px 18px", borderRadius: "11px", background: "#438fce", color: "#fff", textDecoration: "none", fontSize: "13px", fontWeight: 800 }}><ArrowLeft size={16} /> Go to Day {n - 1}</Link>}
+          <div style={{ marginTop: "18px" }}><Link href="/" style={{ color: "#52799e", fontSize: "12px", textDecoration: "none" }}>Back to Learning Path</Link></div>
+        </section>
+      </main>
+    );
+  }
 
   const currentSlide = daySlides[slideIndex];
   const currentQuestion = quizQuestions[questionIndex];
@@ -672,7 +708,29 @@ export default function DayPlayer() {
         .topic-navigation{margin-top:24px;padding-top:18px;border-top:1px solid #29466f}.topic-empty-state{text-align:center;padding:45px 24px}.topic-empty-icon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 14px;border-radius:18px;background:#183e6c;color:#8ddcff}.topic-empty-state .day-primary-btn{margin-top:18px}
         @media(max-width:760px){.topic-list-intro{align-items:flex-start;flex-direction:column}.topic-list-view{padding:15px}.topic-list-card{padding:12px;gap:10px}.topic-list-copy small{font-size:9px}.topic-list-footer{align-items:flex-start;flex-direction:column}.full-topic-top{align-items:flex-start;flex-direction:column}.learning-diagram{grid-template-columns:1fr}.diagram-arrow{transform:rotate(90deg);height:20px}.topic-navigation{align-items:stretch;flex-direction:column}.topic-navigation button{width:100%}}
 
-      `}</style>
+        /* Light blue theme refresh: preserves the existing layout and learning content. */
+        .day-shell{--day-text:#24364b;--day-muted:#61758b;background:#f3f7fc;color:#24364b}
+        .day-shell .sidebar{background:#e8f0fa;border-right-color:#d5e1ef;color:#24364b}
+        .brand{color:#24364b}.brand-sub{color:#627b98}.side-label{color:#7188a4}
+        .nav-link{color:#526b87}.nav-link:hover,.nav-link.active{background:#d5e6f8;color:#1f4f83}.profile-mini{background:#fff;border-color:#d6e2ef}.profile-copy span{color:#647b95}
+        .day-main{background:#f3f7fc}.topbar{background:rgba(255,255,255,.94);border-bottom-color:#dce6f0}.crumb{color:#627b95}.crumb b{color:#24364b}
+        .xp-pill,.journey-xp,.mode-pill{background:#e4effb;border-color:#cbdff3;color:#28649e}
+        .day-hero{border-color:#c8ddf1;background:linear-gradient(115deg,#dcecff 0%,#c9e1fa 55%,#e4e9ff 100%);box-shadow:0 18px 45px #9fb8d033}.day-hero h1{color:#203a59}.day-hero p,.hero-meta{color:#496783}.day-eyebrow,.day-kicker{color:#28649e}.day-xp{background:#ffffffa8;border-color:#ffffff;color:#315d89}
+        .day-section-heading h2,.workspace-heading h2{color:#24364b}.day-section-heading p{color:#687e96}
+        .journey-step{border-color:#d6e2ef;background:#fff;color:#30465f}.journey-step:hover,.journey-step.selected{border-color:#8db8e5;background:#eaf3fd}.step-number{background:#e2effc;color:#28649e}.step-copy small{color:#6d8299}.step-arrow{color:#6d8caf}
+        .lesson-workspace{border-color:#d7e3ef;background:#eaf1f9;box-shadow:0 12px 32px #8fa8c022}.workspace-progress,.quiz-progress{background:#d5e1ee}
+        .slide-main-card,.slide-visual-card,.quiz-card,.reflect-answer,.practice-story,.reflect-answer{border-color:#d7e3ef;background:#fff}
+        .slide-label,.visual-caption>span,.story-label{color:#3478b7}.slide-mini-progress{color:#71849a}.slide-main-card>h2,.visual-caption h3,.practice-story h2,.reflect-copy h2{color:#24364b}
+        .topic-card{border-color:#d9e4ef;background:#f8fbff}.topic-number,.topic-icon,.info-icon{color:#3478b7}.topic-icon,.info-icon{background:#e4f0fc}.topic-card h3{color:#24364b}.topic-card>p{color:#5e7288}.example-box{background:#edf5fd;border-left-color:#5798d3}.example-box b{color:#3478b7}.example-box span{color:#50677f}
+        .day-secondary-btn{border-color:#c8d8e8;background:#f1f6fc;color:#355b80}.day-secondary-btn:hover{border-color:#8db5dd;background:#e4f0fb}.day-primary-btn{background:linear-gradient(110deg,#438fce,#527bd0);border-color:#438fce;box-shadow:0 6px 15px #4a7eb333}
+        .visual-image-wrap,.practice-image{background:#e8f0f8}.visual-caption p{color:#647a91}.watch-out{background:#edf4fb}.watch-out b{color:#3478b7}
+        .practice-story>p,.reflect-copy>p,.practice-response p,.task-instruction{color:#5c7188}.practice-info-grid article,.practice-response{border-color:#d9e4ef;background:#f7faff}.practice-info-grid h3,.practice-response h3{color:#2d435b}.practice-info-grid p{color:#637990}.practice-response textarea,.reflect-answer textarea{border-color:#cbd9e8;background:#fff;color:#24364b}.practice-response textarea::placeholder,.reflect-answer textarea::placeholder{color:#8294a8}
+        .quiz-top{color:#3478b7}.quiz-score{color:#687e96}.quiz-card h2{color:#24364b}.quiz-option{border-color:#d2dfec;background:#f7faff;color:#344a62}.quiz-option>span{background:#e5eff9;color:#3478b7}.quiz-option.chosen{border-color:#79a9d8;background:#eaf3fd}.reflect-copy{border-color:#d7e3ef;background:#f7faff}.reflection-prompts>div{background:#e8f1fa;color:#405a74}.reflection-prompts b{color:#3478b7}.reflect-answer label{color:#344b63}.completion-reward{background:#eaf2fa;color:#536b84}.completion-reward b{color:#3478b7}.day-shell .day-footer a{color:#315f8d}
+        .full-topic-card,.topic-list-view,.topic-empty-state{border-color:#d7e3ef;background:#fff;box-shadow:0 10px 28px #8fa8c022}.topic-eyebrow,.topic-section-label{color:#3478b7}.topic-list-intro h2,.topic-empty-state h2,.topic-group-heading h3{color:#24364b}.topic-list-intro p,.topic-empty-state p,.topic-list-footer>span{color:#61778f}.topic-count,.topic-position{background:#e7f1fb;color:#3478b7;border-color:#d2e2f1}.topic-group-heading>span{color:#3478b7}.topic-list-card{border-color:#d7e3ef;background:#f7faff;color:#344a62}.topic-list-card:hover{border-color:#91b8df;background:#edf5fd;box-shadow:0 8px 18px #8fa8c022}.topic-list-number{background:#e3effb;color:#3478b7}.topic-list-copy b{color:#24364b}.topic-list-copy small{color:#61778f}.topic-open{color:#3478b7}.topic-list-footer,.topic-navigation{border-color:#dce6ef}
+        .full-topic-heading{border-color:#dce6ef}.full-topic-heading h1{color:#24364b}.full-topic-heading p{color:#61778f}.full-topic-section{border-color:#dce6ef}.full-topic-section h2{color:#24364b}.full-topic-section>p{color:#4f657d}.topic-reading-section{border-color:#dce6ef}.topic-reading-section h2{color:#3478b7}.full-topic-reading p{color:#40566e}.example-section{border-color:#d4e2ef;background:#edf5fc}.example-section h2{color:#24364b}.example-section>p{color:#50677f}.learning-diagram .diagram-box{border-color:#d5e2ef;background:#f4f8fd}.diagram-box span{color:#3478b7}.diagram-box b{color:#24364b}.diagram-box p{color:#5e7288}.diagram-result{border-color:#b9d1eb;background:#e8f2fc}.diagram-arrow{color:#3478b7}.topic-empty-icon{background:#e4effb;color:#3478b7}
+        @media(max-width:760px){.day-shell .sidebar{background:#e8f0fa;border-top:1px solid #d5e1ef}}
+      `}
+</style>
     </div>
   );
 }
