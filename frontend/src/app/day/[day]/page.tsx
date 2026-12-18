@@ -62,6 +62,25 @@ const dayOneDetailedSlides: LessonSlide[] = [
   ]}
 ];
 
+function getTopicImage(topic: Topic) {
+  const text = `${topic.heading} ${topic.explanation} ${topic.example}`.toLowerCase();
+  const images = [
+    { keys: ["clean", "duplicate", "missing value", "data quality", "format", "tidy"], url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1100&q=90", alt: "A clean digital analytics workspace showing organised business data" },
+    { keys: ["chart", "visual", "dashboard", "report", "graph", "visualise"], url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1100&q=90", alt: "A business analytics dashboard with charts and data visualisations" },
+    { keys: ["excel", "spreadsheet", "row", "column", "cell", "range", "formula", "sort", "filter"], url: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1100&q=90", alt: "A person working with financial figures and spreadsheet-style records" },
+    { keys: ["sql", "database", "query", "table", "relational"], url: "https://images.unsplash.com/photo-1518186233392-c232efbf2373?auto=format&fit=crop&w=1100&q=90", alt: "A technology workspace representing databases and structured information" },
+    { keys: ["python", "programming", "code", "automation", "script"], url: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1100&q=90", alt: "A close view of a computer screen with programming code" },
+    { keys: ["sales", "revenue", "profit", "business", "store", "retail", "product", "customer", "order"], url: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1100&q=90", alt: "A retail business transaction representing sales and customer activity" },
+    { keys: ["finance", "expense", "budget", "money", "cost", "payment"], url: "https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&w=1100&q=90", alt: "Financial planning with calculator and business paperwork" },
+    { keys: ["team", "communication", "stakeholder", "manager", "role", "analyst"], url: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1100&q=90", alt: "A team collaborating around a table" },
+    { keys: ["ask", "question", "problem", "decision", "recommend", "insight"], url: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1100&q=90", alt: "Business planning and decision-making with reports" },
+    { keys: ["collect", "source", "survey", "feedback", "record", "data"], url: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1100&q=90", alt: "A person collecting and reviewing information on a laptop" },
+    { keys: ["predict", "forecast", "trend", "future", "descriptive", "diagnostic", "prescriptive", "analysis"], url: "https://images.unsplash.com/photo-1543286386-713fce9c4e0d?auto=format&fit=crop&w=1100&q=90", alt: "Business performance charts used for analysis and forecasting" },
+  ];
+  const match = images.find((item) => item.keys.some((key) => text.includes(key)));
+  return match ?? { url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1100&q=90", alt: "A professional data analytics workspace" };
+}
+
 function topicDiagram(topic: Topic) {
   const text = `${topic.heading} ${topic.explanation}`.toLowerCase();
   if (["what is data?", "what is information?", "what is an insight?"].includes(topic.heading.toLowerCase())) return { nodes: ["Raw facts\nDATA", "Organised totals\nINFORMATION", "Meaningful finding\nINSIGHT"], caption: "How raw records become a useful business finding" };
@@ -365,10 +384,11 @@ export default function DayPlayer() {
                   </div>
                   <figure className="topic-example-visual">
                     <img
-                      src={`https://image.pollinations.ai/prompt/${encodeURIComponent(`Create a clear, realistic educational example image for a beginner data analyst lesson. Topic: ${selectedTopic.heading}. Business context: ${d.title}. Practical example: ${selectedTopic.example}. Show the concept visually, with a clean professional blue-toned learning aesthetic. No paragraphs, no decorative title text, no watermark.`)}?width=1200&height=675&nologo=true`}
-                      alt={`Example image illustrating ${selectedTopic.heading}: ${selectedTopic.example}`}
+                      src={getTopicImage(selectedTopic).url}
+                      alt={`${getTopicImage(selectedTopic).alt}. Lesson topic: ${selectedTopic.heading}`}
                       loading="lazy"
-                      onError={(event) => { event.currentTarget.style.display = "none"; }}
+                      decoding="async"
+                      referrerPolicy="no-referrer"
                     />
                     <figcaption>Example image · {selectedTopic.heading}</figcaption>
                   </figure>
@@ -429,8 +449,8 @@ export default function DayPlayer() {
         .full-topic-heading{padding:34px 0 16px;border-bottom:0}.full-topic-reading{max-width:980px;padding:8px 0 28px}.full-topic-reading p{margin:0;color:#d4e2f6;font-size:15px;line-height:2.05;letter-spacing:.05px}.topic-specific-diagram{margin:10px 0 8px;padding:22px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}.topic-diagram-flow{display:flex;align-items:stretch;justify-content:center;gap:9px;flex-wrap:wrap}.topic-diagram-step{flex:1 1 135px;min-width:110px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 10px;border:1px solid #38618d;border-radius:13px;background:#17365d;color:#f2f7ff}.topic-diagram-step>span{font-size:9px;font-weight:900;letter-spacing:1px;color:#80dcff;margin-bottom:8px}.topic-diagram-step b{font-size:13px;line-height:1.45;white-space:pre-line}.topic-diagram-step small{font-size:10px;color:#a9c7e8;line-height:1.45;margin-top:5px}.topic-diagram-arrow{display:grid;place-items:center;color:#73d5ff;align-self:center}.topic-specific-diagram>p{margin:15px 0 0;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
 
 
-        .topic-example-visual{margin:10px 0 8px;padding:14px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}
-        .topic-example-visual img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:12px;background:#10213d;min-height:180px}
+        .topic-example-visual{width:min(100%,760px);margin:14px auto 10px;padding:10px;border:1px solid #31547e;border-radius:16px;background:linear-gradient(145deg,#10284b,#0b1d39)}
+        .topic-example-visual img{display:block;width:100%;height:clamp(170px,32vw,340px);object-fit:cover;object-position:center;border-radius:10px;background:#10213d;image-rendering:auto}
         .topic-example-visual figcaption{margin:12px 0 2px;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
         @media(max-width:640px){.topic-example-visual{padding:9px}.topic-example-visual img{min-height:140px}}
 
