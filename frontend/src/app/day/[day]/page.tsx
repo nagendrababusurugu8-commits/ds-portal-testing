@@ -211,7 +211,7 @@ function getTopicImage(topic: Topic) {
     drawing=box(110,270,980,210,"#fff",palette.line,14)+text(150,315,"CATEGORY",17,palette.muted,700)+text(500,315,"BUDGET",17,palette.muted,700)+text(770,315,"ACTUAL",17,palette.muted,700)+text(150,375,"Food",20,palette.ink,600)+text(500,375,"₹8,000",20,palette.ink,600)+box(700,340,300,50,palette.red,"#d99b8f",8)+text(850,373,"₹9,200 · OVER",18,"#984b3e",700,"middle")+text(150,435,"Conditional formatting highlights the category that exceeds its budget.",17,palette.green,600);
   }
   else if (heading.includes("project rubric")) {
-    const scores=[["Correctness",30],["Insight",25],["Clarity + visuals",20],["Process",15],["Creativity",10]];
+    const scores: Array<[string, number]> = [["Correctness",30],["Insight",25],["Clarity + visuals",20],["Process",15],["Creativity",10]];
     scores.forEach((r,i)=>{const y=285+i*45; drawing+=text(140,y+19,r[0],17,palette.ink,600)+`<rect x="420" y="${y}" width="520" height="25" rx="7" fill="#edf1f4"/><rect x="420" y="${y}" width="${520*r[1]/30}" height="25" rx="7" fill="#79bca6"/>`+text(985,y+19,`${r[1]} pts`,16,palette.green,700,"end");});
     drawing+=text(600,535,"TOTAL SCORE = 100 POINTS",17,palette.green,700,"middle");
   }
