@@ -363,21 +363,15 @@ export default function DayPlayer() {
                   <div className="full-topic-reading">
                     <p>{selectedTopic.explanation} {selectedTopic.example}</p>
                   </div>
-                  <div className="topic-specific-diagram" aria-label={topicDiagram(selectedTopic).caption}>
-                    <div className="topic-diagram-flow">
-                      {topicDiagram(selectedTopic).nodes.map((node, index) => (
-                        <React.Fragment key={`${selectedTopic.heading}-diagram-${index}`}>
-                          <div className="topic-diagram-step">
-                            <span>{String(index + 1).padStart(2, "0")}</span>
-                            <b>{node.split("\n")[0]}</b>
-                            {node.includes("\n") && <small>{node.split("\n")[1]}</small>}
-                          </div>
-                          {index < topicDiagram(selectedTopic).nodes.length - 1 && <div className="topic-diagram-arrow"><ArrowRight size={18}/></div>}
-                        </React.Fragment>
-                      ))}
-                    </div>
-                    <p>{topicDiagram(selectedTopic).caption}</p>
-                  </div>
+                  <figure className="topic-example-visual">
+                    <img
+                      src={`https://image.pollinations.ai/prompt/${encodeURIComponent(`Create a clear, realistic educational example image for a beginner data analyst lesson. Topic: ${selectedTopic.heading}. Business context: ${d.title}. Practical example: ${selectedTopic.example}. Show the concept visually, with a clean professional blue-toned learning aesthetic. No paragraphs, no decorative title text, no watermark.`)}?width=1200&height=675&nologo=true`}
+                      alt={`Example image illustrating ${selectedTopic.heading}: ${selectedTopic.example}`}
+                      loading="lazy"
+                      onError={(event) => { event.currentTarget.style.display = "none"; }}
+                    />
+                    <figcaption>Example image · {selectedTopic.heading}</figcaption>
+                  </figure>
                   <div className="topic-navigation">
                     <button className="day-secondary-btn" type="button" disabled={selectedTopicIndex === 0} onClick={() => { const next = Math.max(0, (selectedTopicIndex ?? 0) - 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}><ArrowLeft size={16}/> Previous Topic</button>
                     {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => { const next = Math.min(allTopics.length - 1, (selectedTopicIndex ?? 0) + 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={() => { setSelectedTopicIndex(null); setSection("Practice"); }}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
@@ -385,7 +379,7 @@ export default function DayPlayer() {
                 </article>
               ) : (
                 <div className="topic-list-view">
-                  <div className="topic-list-intro"><div><span className="topic-eyebrow">YOUR LEARNING LIBRARY</span><h2>Choose a topic to start learning</h2><p>Open any topic to see the full explanation, practical example and learning diagram.</p></div><span className="topic-count">{allTopics.length} TOPICS</span></div>
+                  <div className="topic-list-intro"><div><span className="topic-eyebrow">YOUR LEARNING LIBRARY</span><h2>Choose a topic to start learning</h2><p>Open a topic to read its complete explanation, followed by a relevant example image.</p></div><span className="topic-count">{allTopics.length} TOPICS</span></div>
                   {currentSlide && (
                     <section className="topic-group" key={`${currentSlide.title}-${slideIndex}`}>
                       <div className="topic-group-heading"><span>SLIDE {String(slideIndex + 1).padStart(2, "0")} / {String(daySlides.length).padStart(2, "0")}</span><h3>{currentSlide.title}</h3></div>
@@ -433,6 +427,12 @@ export default function DayPlayer() {
 
         /* Full explanation is a continuous reading paragraph; the diagram is specific to the selected topic. */
         .full-topic-heading{padding:34px 0 16px;border-bottom:0}.full-topic-reading{max-width:980px;padding:8px 0 28px}.full-topic-reading p{margin:0;color:#d4e2f6;font-size:15px;line-height:2.05;letter-spacing:.05px}.topic-specific-diagram{margin:10px 0 8px;padding:22px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}.topic-diagram-flow{display:flex;align-items:stretch;justify-content:center;gap:9px;flex-wrap:wrap}.topic-diagram-step{flex:1 1 135px;min-width:110px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 10px;border:1px solid #38618d;border-radius:13px;background:#17365d;color:#f2f7ff}.topic-diagram-step>span{font-size:9px;font-weight:900;letter-spacing:1px;color:#80dcff;margin-bottom:8px}.topic-diagram-step b{font-size:13px;line-height:1.45;white-space:pre-line}.topic-diagram-step small{font-size:10px;color:#a9c7e8;line-height:1.45;margin-top:5px}.topic-diagram-arrow{display:grid;place-items:center;color:#73d5ff;align-self:center}.topic-specific-diagram>p{margin:15px 0 0;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
+
+
+        .topic-example-visual{margin:10px 0 8px;padding:14px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}
+        .topic-example-visual img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:12px;background:#10213d;min-height:180px}
+        .topic-example-visual figcaption{margin:12px 0 2px;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
+        @media(max-width:640px){.topic-example-visual{padding:9px}.topic-example-visual img{min-height:140px}}
 
         /* Topic learning views styled to match the original dark-blue website design */
         .learning-area{min-height:280px}
