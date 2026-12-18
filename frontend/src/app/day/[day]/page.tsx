@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -25,6 +26,53 @@ type Lesson = {
   practice: string[]; task: string; reflection: string; quiz: Question[];
 };
 const days = content as Day[];
+
+
+// Day 1 is written directly from the Daily Playbook concepts so no core topic is skipped.
+const dayOneDetailedSlides: LessonSlide[] = [
+  { title: "Data, Information and Insight", topics: [
+    { heading: "What is Data?", explanation: "Data is a collection of raw facts recorded about something. It may be numbers, words, dates, names or observations. On its own, a value may not explain what is happening; it is the evidence an analyst starts with. In a shop, every order amount, product name, purchase date and quantity is data. Analysts collect relevant data before trying to answer a business question.", example: "Zenvo Mart records Order 101, product Rice, quantity 2, date 12 December and revenue ₹240. These individual recorded values are data." },
+    { heading: "What is Information?", explanation: "Information is data that has been organised, grouped or summarised so that it has a clear meaning. Instead of looking at hundreds of separate order rows, an analyst can total the revenue for a day, week, product or store. The organisation gives the raw values context and makes them easier to understand. Information helps a manager see the current situation, but it may not yet explain the reason behind it.", example: "When Zenvo Mart adds all orders and finds that Monday revenue was ₹50,000, the total is information because the raw transactions have been summarised." },
+    { heading: "What is an Insight?", explanation: "An insight is a meaningful finding discovered by examining information and looking for patterns, differences or relationships. A useful insight goes beyond repeating a total: it explains something important that can guide a decision. Analysts should support insights with evidence and avoid claiming a cause when the data only shows a relationship. A strong insight tells the business what deserves attention and why.", example: "Zenvo Mart finds that weekend revenue is consistently higher and that cold drinks contribute strongly to the increase. This insight may help the manager plan weekend stock." }
+  ]},
+  { title: "Understanding Data Analysis", topics: [
+    { heading: "What is Data Analysis?", explanation: "Data analysis is the organised process of asking a question, collecting relevant data, checking and cleaning it, examining it for patterns, presenting what was found and using the evidence to make a decision. It turns raw records into information and insights. The goal is not simply to create charts or calculate totals; the goal is to answer a real question accurately. The method and tools should be chosen only after the question is clear.", example: "When the Zenvo Mart CEO says sales feel low, an analyst compares sales by date, product and store to find where the change is happening." },
+    { heading: "Why Businesses Analyse Data", explanation: "Businesses analyse data because decisions based only on memory or guesses can be misleading. Evidence can show which products sell well, where costs are increasing, whether customers return and whether a change has improved results. Analysis helps teams notice problems earlier, use resources wisely and measure whether an action worked. The result should be understandable to the people who need to make the decision.", example: "Zenvo Mart can use weekly sales and stock records to decide which products need replenishment before a busy weekend." },
+    { heading: "Start with a Clear Business Question", explanation: "A good analysis begins with a specific question that can be answered using available evidence. Vague statements such as 'sales are bad' do not identify what to measure. A useful question defines the measure, the group or product, and the time period. Making the question measurable helps the analyst select the correct data and avoid collecting information that is not needed.", example: "Instead of 'Why are sales low?', Zenvo Mart asks, 'Which product categories had the largest revenue decrease in December compared with November?'" }
+  ]},
+  { title: "The Analysis Cycle: Ask, Collect and Clean", topics: [
+    { heading: "Step 1 — Ask", explanation: "The Ask step defines the business problem and the exact question the analysis must answer. The analyst confirms who needs the answer, what decision may follow, which measure matters and what period should be studied. A clear question keeps the work focused and helps everyone agree on what success means before any tool is opened.", example: "Zenvo Mart defines the question: 'Which store and product category caused the largest fall in weekly revenue?'" },
+    { heading: "Step 2 — Collect", explanation: "The Collect step gathers the records needed to answer the question. Sources may include sales systems, spreadsheets, customer feedback, inventory records or databases. The analyst checks that the data covers the correct dates and includes the fields needed for the investigation. Collecting more data is not automatically better; the data must be relevant and trustworthy.", example: "For the sales question, Zenvo Mart collects order date, store, product category, quantity and revenue for the weeks being compared." },
+    { heading: "Step 3 — Clean", explanation: "The Clean step checks data quality before calculations are made. Analysts look for missing values, duplicate records, spelling differences, incorrect formats, impossible values and numbers stored as text. They correct issues using documented rules and keep the meaning of the original data intact. Cleaning matters because errors can produce incorrect totals and misleading conclusions.", example: "Zenvo Mart standardises category names, removes confirmed duplicate orders and checks that dates and revenue values use consistent formats." }
+  ]},
+  { title: "The Analysis Cycle: Analyse, Visualise and Decide", topics: [
+    { heading: "Step 4 — Analyse", explanation: "The Analyse step uses calculations, comparisons and methods suited to the question. An analyst may total revenue, compare periods, group results by category, calculate averages or look for unusual changes. The analyst checks whether the result is consistent and whether the data supports the conclusion. Analysis is where patterns are investigated, not where assumptions are treated as facts.", example: "Zenvo Mart compares this week's revenue with last week's revenue for each store and category to identify the largest decrease." },
+    { heading: "Step 5 — Visualise", explanation: "The Visualise step communicates findings through a chart, table or dashboard that makes the important pattern easy to see. The visual should match the question: a line chart can show change over time, while a bar chart can compare categories. Clear labels, units and honest scales help the audience interpret the evidence correctly. A visual supports the explanation; it does not replace it.", example: "A bar chart compares revenue by product category, making it easy for the manager to spot which category declined most." },
+    { heading: "Step 6 — Decide", explanation: "The Decide step turns the evidence into an action or recommendation. The analyst explains what the results mean, what action could address the finding and how the business can measure the outcome. A decision should reflect the strength and limits of the evidence. After the action is taken, the business can collect new data and repeat the cycle to check whether the result improved.", example: "Zenvo Mart adjusts stock for the affected category, runs a focused promotion and checks next week's sales to see whether the action helped." }
+  ]},
+  { title: "Four Types of Data Analysis", topics: [
+    { heading: "Descriptive Analysis — What Happened?", explanation: "Descriptive analysis summarises historical data to show what has already happened. It uses totals, counts, averages, percentages and charts to describe performance. It answers questions about the past or current state, but by itself it does not explain why the result occurred. It is often the first view a manager checks before asking deeper questions.", example: "Zenvo Mart reports that it sold 500 units last week and generated ₹2,40,000 in revenue." },
+    { heading: "Diagnostic Analysis — Why Did It Happen?", explanation: "Diagnostic analysis investigates the reasons or factors connected with a result. Analysts compare groups, time periods and related measures to find where a change may have come from. They look for evidence that helps explain the pattern, while being careful not to confuse correlation with proof of cause. It follows naturally when a descriptive result raises another question.", example: "After seeing lower revenue, Zenvo Mart compares store visits, stock availability and category sales and finds that one popular product was frequently out of stock." },
+    { heading: "Predictive and Prescriptive Analysis", explanation: "Predictive analysis uses historical patterns and other relevant information to estimate what may happen in the future. Prescriptive analysis goes a step further by comparing possible actions and recommending what to do. A prediction is an estimate, not a guarantee, and a recommendation depends on goals, costs and constraints. Together, these methods help a business prepare and choose an action.", example: "Zenvo Mart estimates next week's demand for a product (predictive), then recommends how many units to reorder to reduce the chance of running out (prescriptive)." }
+  ]},
+  { title: "Analyst Roles, Tools and Applying the Learning", topics: [
+    { heading: "What Does a Data Analyst Do?", explanation: "A data analyst works with people in a business to understand a question, find the right data, prepare it, analyse the results and communicate useful findings. The role includes checking accuracy, explaining limitations and presenting evidence in a way that helps others act. Analysts may work with sales, finance, operations, marketing, human resources or customer teams. The exact tasks vary, but the purpose is to support better decisions with data.", example: "A Zenvo Mart analyst works with the sales manager to investigate a revenue drop and presents the findings in a short report." },
+    { heading: "Excel and SQL", explanation: "Excel is a spreadsheet tool used to enter, organise, calculate, summarise and visualise data, especially in tables and smaller analyses. SQL is a language used to retrieve and work with data stored in relational databases. Excel is useful for quick calculations, tables and charts, while SQL helps analysts select, filter, join and aggregate records from larger structured datasets. Analysts often use both tools in the same project.", example: "The analyst uses SQL to retrieve Zenvo Mart orders for December, then uses Excel to check totals and create a summary chart." },
+    { heading: "Python, BI Tools and the Complete Business Example", explanation: "Python is a programming language that helps analysts automate repetitive work, clean data, perform analysis and build reusable workflows. Business intelligence tools such as Power BI turn prepared data into interactive reports and dashboards that teams can explore. Tools have different strengths, so analysts choose them according to the task rather than starting with a favourite tool. The complete process still begins with a clear question and ends with a decision supported by evidence.", example: "For Zenvo Mart's sales investigation, the analyst may use SQL to collect orders, Python to clean a large file, Excel to validate totals and Power BI to share the final dashboard with managers." }
+  ]}
+];
+
+function topicDiagram(topic: Topic) {
+  const text = `${topic.heading} ${topic.explanation}`.toLowerCase();
+  if (["what is data?", "what is information?", "what is an insight?"].includes(topic.heading.toLowerCase())) return { nodes: ["Raw facts\nDATA", "Organised totals\nINFORMATION", "Meaningful finding\nINSIGHT"], caption: "How raw records become a useful business finding" };
+  if (text.includes("data analysis") || text.includes("why businesses analyse")) return { nodes: ["Business question", "Relevant data", "Analysis & evidence", "Better decision"], caption: "The path from a business question to an evidence-based decision" };
+  if (text.includes("ask") || text.includes("collect") || text.includes("clean") || text.includes("analyse") || text.includes("visualise") || text.includes("decide") || text.includes("analysis cycle")) return { nodes: ["Ask", "Collect", "Clean", "Analyse", "Visualise", "Decide"], caption: "The six connected steps of the data analysis cycle" };
+  if (text.includes("descriptive") || text.includes("diagnostic") || text.includes("predictive") || text.includes("prescriptive")) return { nodes: ["What happened?\nDescriptive", "Why?\nDiagnostic", "What may happen?\nPredictive", "What should we do?\nPrescriptive"], caption: "Four questions answered by the four analysis types" };
+  if (text.includes("excel") || text.includes("sql") || text.includes("python") || text.includes("power bi") || text.includes("tools")) return { nodes: ["Excel\nOrganise & calculate", "SQL\nRetrieve data", "Python\nAutomate & analyse", "Power BI\nShare dashboards"], caption: "How common analyst tools support different parts of the work" };
+  if (text.includes("question") || text.includes("business") || text.includes("decision")) return { nodes: ["Business problem", "Specific question", "Evidence to collect", "Decision to make"], caption: "Turning a business concern into an answerable question" };
+  if (text.includes("analyst")) return { nodes: ["Understand the need", "Prepare the data", "Find evidence", "Explain & recommend"], caption: "The analyst's work from business need to recommendation" };
+  return { nodes: [topic.heading, "Relevant evidence", "Business understanding", "Next action"], caption: "How this concept connects to evidence and a business action" };
+}
 
 const bossQuestions: Question[] = [
   { question: "What is the correct order of the data analysis cycle?", options: ["Ask, Collect, Clean, Analyse, Visualise, Decide", "Collect, Ask, Visualise, Clean, Decide, Analyse", "Clean, Ask, Decide, Collect, Analyse, Visualise", "Ask, Analyse, Collect, Decide, Clean, Visualise"], answer: 0, explanation: "Start with a question, then collect and prepare data before analysing and communicating." },
@@ -95,7 +143,7 @@ export default function DayPlayer() {
   const isProject = n === 7;
   // Keep the PDF lesson topics in their original order, but display exactly three topics per learning slide.
   const daySlides = useMemo<LessonSlide[]>(() => {
-    const sourceSlides = isProject ? projectSlides : lesson?.slides ?? [];
+    const sourceSlides = isProject ? projectSlides : n === 1 ? dayOneDetailedSlides : lesson?.slides ?? [];
     const orderedTopics = sourceSlides.flatMap((slide) =>
       slide.topics.map((topic) => ({ ...topic, sourceSlideTitle: slide.title }))
     );
@@ -311,29 +359,25 @@ export default function DayPlayer() {
                   <div className="full-topic-heading">
                     <span className="topic-eyebrow">{selectedTopic.slideTitle}{selectedTopic.sourceSlideTitle ? ` · ${selectedTopic.sourceSlideTitle}` : ""}</span>
                     <h1>{selectedTopic.heading}</h1>
-                    <p>Learn the idea, understand why it matters, and connect it to a real business example.</p>
                   </div>
-                  <section className="full-topic-section">
-                    <span className="topic-section-label">01 · SIMPLE EXPLANATION</span>
-                    <h2>What does it mean?</h2>
-                    <p>{selectedTopic.explanation}</p>
-                  </section>
-                  <section className="full-topic-section example-section">
-                    <span className="topic-section-label">02 · PRACTICAL EXAMPLE</span>
-                    <h2>See it in action</h2>
-                    <p>{selectedTopic.example}</p>
-                  </section>
-                  <section className="full-topic-section">
-                    <span className="topic-section-label">03 · LEARNING DIAGRAM</span>
-                    <h2>Connect the concept to a decision</h2>
-                    <div className="learning-diagram" role="img" aria-label={`Diagram for ${selectedTopic.heading}: core idea, how it works, and practical example`}>
-                      <div className="diagram-box"><span>01 · CORE IDEA</span><b>{selectedTopic.heading}</b><p>The main concept you are learning.</p></div>
-                      <div className="diagram-arrow"><ArrowRight size={22}/></div>
-                      <div className="diagram-box"><span>02 · HOW IT WORKS</span><b>Understand the process</b><p>{selectedTopic.explanation}</p></div>
-                      <div className="diagram-arrow"><ArrowRight size={22}/></div>
-                      <div className="diagram-box diagram-result"><span>03 · REAL EXAMPLE</span><b>See it in practice</b><p>{selectedTopic.example}</p></div>
+                  <div className="full-topic-reading">
+                    <p>{selectedTopic.explanation} {selectedTopic.example}</p>
+                  </div>
+                  <div className="topic-specific-diagram" aria-label={topicDiagram(selectedTopic).caption}>
+                    <div className="topic-diagram-flow">
+                      {topicDiagram(selectedTopic).nodes.map((node, index) => (
+                        <React.Fragment key={`${selectedTopic.heading}-diagram-${index}`}>
+                          <div className="topic-diagram-step">
+                            <span>{String(index + 1).padStart(2, "0")}</span>
+                            <b>{node.split("\n")[0]}</b>
+                            {node.includes("\n") && <small>{node.split("\n")[1]}</small>}
+                          </div>
+                          {index < topicDiagram(selectedTopic).nodes.length - 1 && <div className="topic-diagram-arrow"><ArrowRight size={18}/></div>}
+                        </React.Fragment>
+                      ))}
                     </div>
-                  </section>
+                    <p>{topicDiagram(selectedTopic).caption}</p>
+                  </div>
                   <div className="topic-navigation">
                     <button className="day-secondary-btn" type="button" disabled={selectedTopicIndex === 0} onClick={() => { const next = Math.max(0, (selectedTopicIndex ?? 0) - 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}><ArrowLeft size={16}/> Previous Topic</button>
                     {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => { const next = Math.min(allTopics.length - 1, (selectedTopicIndex ?? 0) + 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={() => { setSelectedTopicIndex(null); setSection("Practice"); }}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
@@ -386,6 +430,9 @@ export default function DayPlayer() {
         @media(max-width:1050px){.journey-steps{grid-template-columns:repeat(2,1fr)}.slide-layout{grid-template-columns:1fr}.slide-visual-card{display:grid;grid-template-columns:1fr 1fr}.visual-image-wrap{height:100%;min-height:220px}.slide-dots{grid-column:1/-1}}
         @media(max-width:760px){.day-shell{display:block}.day-shell .sidebar{position:fixed;z-index:40;top:auto;bottom:0;left:0;right:0;height:66px;padding:6px 8px;background:#061126;display:block}.day-shell .brand,.day-shell .side-label,.day-shell .profile-mini{display:none}.day-shell .nav-list{height:100%;display:flex;align-items:center;justify-content:space-around;gap:1px}.day-shell .nav-link{flex-direction:column;gap:3px;padding:5px 9px;font-size:9px}.topbar{height:60px;padding:0 15px}.day-content{padding:20px 13px 90px}.day-hero{padding:24px 20px;min-height:230px}.day-hero-art{width:125px;height:145px;transform:scale(.75);margin-right:-18px}.day-hero h1{font-size:30px}.day-hero p{font-size:11px}.hero-meta{gap:10px;font-size:9px}.journey-steps{grid-template-columns:1fr 1fr;gap:8px}.journey-step{padding:11px 9px;gap:8px}.step-copy b{font-size:10px}.step-copy small{font-size:8px}.day-section-heading{align-items:flex-start}.lesson-workspace{padding:13px;margin-top:23px}.workspace-heading h2{font-size:18px}.slide-main-card{padding:14px}.slide-main-card>h2{font-size:21px}.topic-grid{grid-template-columns:1fr}.topic-card>p{min-height:0}.slide-visual-card{display:flex}.visual-image-wrap{height:190px;min-height:0}.practice-layout,.reflect-layout{grid-template-columns:1fr}.practice-info-grid{grid-template-columns:1fr}.practice-image{min-height:210px}.quiz-card{padding:15px}.quiz-card h2{font-size:18px}.day-footer{margin-bottom:8px}}
         @media(prefers-reduced-motion:reduce){.day-shell *{scroll-behavior:auto!important;transition:none!important}}
+
+        /* Full explanation is a continuous reading paragraph; the diagram is specific to the selected topic. */
+        .full-topic-heading{padding:34px 0 16px;border-bottom:0}.full-topic-reading{max-width:980px;padding:8px 0 28px}.full-topic-reading p{margin:0;color:#d4e2f6;font-size:15px;line-height:2.05;letter-spacing:.05px}.topic-specific-diagram{margin:10px 0 8px;padding:22px;border:1px solid #31547e;border-radius:18px;background:linear-gradient(145deg,#10284b,#0b1d39)}.topic-diagram-flow{display:flex;align-items:stretch;justify-content:center;gap:9px;flex-wrap:wrap}.topic-diagram-step{flex:1 1 135px;min-width:110px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 10px;border:1px solid #38618d;border-radius:13px;background:#17365d;color:#f2f7ff}.topic-diagram-step>span{font-size:9px;font-weight:900;letter-spacing:1px;color:#80dcff;margin-bottom:8px}.topic-diagram-step b{font-size:13px;line-height:1.45;white-space:pre-line}.topic-diagram-step small{font-size:10px;color:#a9c7e8;line-height:1.45;margin-top:5px}.topic-diagram-arrow{display:grid;place-items:center;color:#73d5ff;align-self:center}.topic-specific-diagram>p{margin:15px 0 0;text-align:center;color:#9fb9da;font-size:11px;line-height:1.6}
 
         /* Topic learning views styled to match the original dark-blue website design */
         .learning-area{min-height:280px}
