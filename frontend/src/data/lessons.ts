@@ -419,6 +419,315 @@ export const lessons: Record<number, DailyLesson> = {
       { question: "What belongs in a cleaning log?", options: ["Only the analyst's name", "Actions taken and their results", "Unrelated notes", "Passwords"], answer: 1, explanation: "A cleaning log records the changes made and helps others understand the process." }
     ]
   }
+  
+  11: {
+    title: "Data Cleaning II: Dates, Text and Outliers",
+    introduction:
+      "Zenvo Mart has sales records with mixed date formats, inconsistent city names and unusual prices. Before analysing sales, we must make these values reliable.",
+    slides: [
+      slide("Understanding and standardising dates", [
+        {
+          heading: "Text dates and real dates",
+          explanation:
+            "A date that looks correct on the screen may actually be stored as text. Spreadsheet software can calculate with a real date, but text dates may not sort or calculate correctly. Check the cell format and test whether the value behaves like a date.",
+          example: "A text value such as '15-03-2025' may need conversion before it can be used in date calculations."
+        },
+        {
+          heading: "Converting text into dates",
+          explanation:
+            "DATEVALUE converts a date written as text into a date serial value that spreadsheet software can recognise. After conversion, apply a consistent date format so the entire dataset follows the same display convention.",
+          example: "=DATEVALUE(A2) converts a recognised text date in A2 into a date value."
+        },
+        {
+          heading: "Day-month and month-day confusion",
+          explanation:
+            "A value such as 12/03/2025 can mean 12 March or December 3 depending on the regional date convention. Never assume the meaning from the numbers alone. Confirm the source format and regional settings before converting an entire column.",
+          example: "Compare 12/03/2025 with 03/12/2025 and verify which date convention the source system uses."
+        }
+      ]),
+      slide("Cleaning text values", [
+        {
+          heading: "UPPER and PROPER",
+          explanation:
+            "Text values often contain inconsistent capitalisation. UPPER converts all letters to uppercase, while PROPER capitalises the first letter of each word. Consistent text makes categories easier to group and compare.",
+          example: "=PROPER(A2) changes 'HYDERABAD' to 'Hyderabad'."
+        },
+        {
+          heading: "Extracting text with LEFT and MID",
+          explanation:
+            "LEFT extracts characters from the beginning of a text value. MID extracts characters from a position you specify. These functions are useful when a code or label contains several pieces of information in one cell.",
+          example: "=LEFT(A2,3) returns the first three characters from A2."
+        },
+        {
+          heading: "Combining text with TEXTJOIN",
+          explanation:
+            "TEXTJOIN combines text from multiple cells using a separator. It can also ignore empty cells. This is useful when separate address or location fields need to be combined into one readable value.",
+          example: '=TEXTJOIN(", ",TRUE,A2:C2) combines the values with commas.'
+        }
+      ]),
+      slide("Standardising inconsistent values", [
+        {
+          heading: "Consistent number formats",
+          explanation:
+            "Numbers may represent the same quantity but appear differently because of currency symbols, decimal places or percentage formats. Apply a consistent format without accidentally changing the underlying values.",
+          example: "Display all sales amounts as currency with two decimal places."
+        },
+        {
+          heading: "Using mapping tables",
+          explanation:
+            "A mapping table lists inconsistent spellings and their approved replacement. It is safer than correcting values one by one because the same rule can be applied repeatedly and documented.",
+          example: "Map 'Hyd', 'Hyderabad' and 'HYDERABAD' to one standard city name."
+        },
+        {
+          heading: "Checking cleaned text",
+          explanation:
+            "After standardising values, review the unique entries and compare them with the original data. Check for remaining spelling variants, blank values and accidental replacements before using the cleaned column in analysis.",
+          example: "Create a unique city list and confirm that each city has one approved spelling."
+        }
+      ]),
+      slide("Finding unusual values with IQR", [
+        {
+          heading: "What is an outlier?",
+          explanation:
+            "An outlier is a value that is unusually far from the rest of the observations. It may be a data-entry mistake, a genuine unusual transaction or a special business event. Investigate it before deciding what to do.",
+          example: "A product normally priced at ₹500 appearing as ₹50,000 should be checked."
+        },
+        {
+          heading: "Understanding the interquartile range",
+          explanation:
+            "The interquartile range measures the spread of the middle half of the data. It is calculated by subtracting the first quartile from the third quartile: IQR = Q3 - Q1.",
+          example: "If Q1 is 100 and Q3 is 300, the IQR is 200."
+        },
+        {
+          heading: "Applying the 1.5 times IQR rule",
+          explanation:
+            "A common rule flags values below Q1 - 1.5 × IQR or above Q3 + 1.5 × IQR for investigation. A flagged value is not automatically wrong; check the source and business context before changing it.",
+          example: "With Q1 = 100 and Q3 = 300, investigate values below -200 or above 600."
+        }
+      ])
+    ],
+    practice: [
+      "Identify whether a date column contains real dates or text dates.",
+      "Convert a text date using DATEVALUE.",
+      "Explain why 12/03/2025 can be ambiguous.",
+      "Use PROPER to standardise city names.",
+      "Use LEFT or MID to extract part of a code.",
+      "Create a mapping table for inconsistent city spellings.",
+      "Calculate Q1, Q3 and IQR for a numeric column.",
+      "Flag unusual values using the 1.5 × IQR rule."
+    ],
+    task:
+      "Clean a sales dataset by standardising its date format, correcting city and state spelling variants with a mapping table, and flagging unusual price and quantity values using the IQR method. Keep a record of the corrections and explain why each change was needed.",
+    reflection:
+      "Which cleaning problem was most difficult to identify: dates, inconsistent text or outliers? Explain how you checked that your correction was reliable.",
+    quiz: [
+      {
+        question: "Why can 12/03/2025 be ambiguous?",
+        options: [
+          "It contains too many digits",
+          "It may mean 12 March or December 3",
+          "It is always stored as a number",
+          "It cannot be converted"
+        ],
+        answer: 1,
+        explanation: "The interpretation depends on the date convention used by the source or regional settings."
+      },
+      {
+        question: "Which function converts a recognised text date into a date value?",
+        options: ["PROPER", "LEFT", "DATEVALUE", "TEXTJOIN"],
+        answer: 2,
+        explanation: "DATEVALUE converts a recognised date string into a date serial value."
+      },
+      {
+        question: "Which function capitalises the first letter of each word?",
+        options: ["UPPER", "PROPER", "MID", "COUNT"],
+        answer: 1,
+        explanation: "PROPER applies title-style capitalisation to words."
+      },
+      {
+        question: "What is a mapping table used for?",
+        options: [
+          "Creating charts",
+          "Replacing inconsistent values with standard values",
+          "Deleting every blank row",
+          "Sorting dates"
+        ],
+        answer: 1,
+        explanation: "A mapping table provides a consistent replacement for known variants."
+      },
+      {
+        question: "What does IQR stand for?",
+        options: [
+          "Internal Quality Result",
+          "Interquartile Range",
+          "Individual Query Record",
+          "Integrated Quantity Report"
+        ],
+        answer: 1,
+        explanation: "IQR is Q3 minus Q1 and measures the spread of the middle half of the data."
+      }
+    ]
+  },
+
+  12: {
+    title: "Excel Dashboards",
+    introduction:
+      "The Zenvo Mart CEO needs a clear business summary before the morning meeting. A dashboard brings the most important measures and charts together on one screen.",
+    slides: [
+      slide("Understanding dashboard basics", [
+        {
+          heading: "What is a dashboard?",
+          explanation:
+            "A dashboard is a visual summary of important information. It combines key measures, charts and filters so a user can understand business performance without reading every row of a dataset.",
+          example: "A retail dashboard can show total revenue, number of orders, average order value and sales by region."
+        },
+        {
+          heading: "Key performance indicators",
+          explanation:
+            "A key performance indicator, or KPI, is a measurable value used to monitor progress towards a business objective. A useful KPI has a clear definition and connects to a decision.",
+          example: "Monthly revenue can be a KPI when the business wants to monitor sales performance."
+        },
+        {
+          heading: "KPI cards",
+          explanation:
+            "KPI cards display important values prominently. They should use clear labels, readable numbers and consistent formats so users can understand the measures quickly.",
+          example: "A card can display Total Revenue: ₹8,50,000."
+        }
+      ]),
+      slide("Dashboard layout and hierarchy", [
+        {
+          heading: "Visual hierarchy",
+          explanation:
+            "Visual hierarchy guides the viewer towards the most important information first. Place the most important KPIs in a prominent position, followed by supporting charts and details.",
+          example: "Show revenue and order count at the top, then regional and monthly sales charts."
+        },
+        {
+          heading: "Consistent formatting",
+          explanation:
+            "Use consistent fonts, number formats, spacing and chart styles. Consistency makes the dashboard easier to scan and prevents the design from distracting users from the information.",
+          example: "Use the same currency format for every revenue value."
+        },
+        {
+          heading: "Avoiding dashboard clutter",
+          explanation:
+            "Too many charts, colours and labels make a dashboard difficult to understand. Include only visuals that answer useful business questions and remove decorative elements that do not add meaning.",
+          example: "Use three relevant charts instead of displaying ten charts with repeated information."
+        }
+      ]),
+      slide("Pivot charts and interactive filters", [
+        {
+          heading: "Pivot charts",
+          explanation:
+            "A PivotChart visualises the summary produced by a PivotTable. It helps users compare categories, follow trends and understand how measures change across groups.",
+          example: "Create a column chart showing total revenue by product category."
+        },
+        {
+          heading: "Slicers",
+          explanation:
+            "A slicer is a visual filter that lets users select values such as a region, category or month. It makes dashboard exploration easier because users can see and change the active selection.",
+          example: "Select Hyderabad in a Region slicer to view Hyderabad sales."
+        },
+        {
+          heading: "Slicers compared with ordinary filters",
+          explanation:
+            "Both slicers and filters restrict the data being displayed. Slicers provide visible buttons that are easy for dashboard users to operate, while ordinary filters are often located in table or PivotTable menus.",
+          example: "Use a slicer for region selection on a dashboard that will be used by managers."
+        }
+      ]),
+      slide("Sparklines and dashboard documentation", [
+        {
+          heading: "What are sparklines?",
+          explanation:
+            "Sparklines are small charts displayed inside a worksheet cell. They show a compact trend and are useful when a full chart would take too much space.",
+          example: "Place a small monthly sales trend beside each store's revenue."
+        },
+        {
+          heading: "Documenting the dashboard",
+          explanation:
+            "A notes sheet records where the data came from, when it was refreshed, how KPIs were calculated and what cleaning rules were applied. Documentation helps another analyst understand and maintain the dashboard.",
+          example: "Record the source file, refresh date and definition of total revenue."
+        },
+        {
+          heading: "Refreshing and validating results",
+          explanation:
+            "After the source data changes, refresh PivotTables and PivotCharts. Then verify that totals, filters and KPI cards still match the underlying data.",
+          example: "Compare the dashboard's total revenue with the total from the cleaned sales table."
+        }
+      ])
+    ],
+    practice: [
+      "Identify three useful KPIs for a retail business.",
+      "Explain why KPI cards are used.",
+      "Arrange dashboard elements by importance.",
+      "Choose a suitable chart for comparing categories.",
+      "Create a PivotChart from a PivotTable.",
+      "Explain how a slicer helps dashboard users.",
+      "Describe one useful purpose of a sparkline.",
+      "List the information that belongs on a dashboard notes sheet."
+    ],
+    task:
+      "Build a one-screen Excel dashboard using your cleaned sales data. Include four KPI cards, three relevant charts, two slicers and a notes section documenting the source, refresh date and KPI definitions. Check that the displayed totals match the source data.",
+    reflection:
+      "If the CEO had only one minute to review your dashboard, which KPI or chart should they look at first, and why?",
+    quiz: [
+      {
+        question: "Where should the most important KPI usually appear?",
+        options: [
+          "In a hidden worksheet",
+          "In a prominent position near the top",
+          "Only in the notes sheet",
+          "At the bottom of a long table"
+        ],
+        answer: 1,
+        explanation: "A clear visual hierarchy helps users find the most important information first."
+      },
+      {
+        question: "What is a slicer mainly used for?",
+        options: [
+          "Changing cell fonts",
+          "Visually filtering dashboard data",
+          "Deleting duplicate rows",
+          "Writing formulas"
+        ],
+        answer: 1,
+        explanation: "Slicers provide visible controls for filtering PivotTable or PivotChart data."
+      },
+      {
+        question: "What is a sparkline?",
+        options: [
+          "A small chart inside a cell",
+          "A database table",
+          "A text-cleaning formula",
+          "A worksheet password"
+        ],
+        answer: 0,
+        explanation: "Sparklines show compact trends within worksheet cells."
+      },
+      {
+        question: "Why should a dashboard avoid too many charts?",
+        options: [
+          "Charts cannot show numbers",
+          "It can make the dashboard cluttered and confusing",
+          "Charts always change the source data",
+          "It prevents saving the workbook"
+        ],
+        answer: 1,
+        explanation: "A dashboard should focus on visuals that help answer business questions."
+      },
+      {
+        question: "What should a dashboard notes sheet record?",
+        options: [
+          "Only the dashboard colour",
+          "Source, refresh date and KPI definitions",
+          "The analyst's favourite chart",
+          "Unrelated personal notes"
+        ],
+        answer: 1,
+        explanation: "Documentation helps users understand where the data came from and how measures were calculated."
+      }
+    ]
+  },
+
 };
 
 export const bossQuiz = {
