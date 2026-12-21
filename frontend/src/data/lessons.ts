@@ -728,6 +728,251 @@ export const lessons: Record<number, DailyLesson> = {
     ]
   },
 
+export const bossQuizDay13 = {
+  title: "Boss Quiz + Revision – Week 2",
+  durationMinutes: 20,
+  totalQuestions: 15,
+  hearts: 3,
+  passPercentage: 70,
+  maxXP: 150,
+  sections: [
+    "Lookups: VLOOKUP, XLOOKUP and IFERROR",
+    "Pivot tables and slicers",
+    "Five data-quality dimensions",
+    "Cleaning duplicates, spaces and blanks",
+    "Dates, text standardisation and IQR outliers",
+    "Excel dashboard design and KPIs"
+  ],
+  revision: {
+    title: "Week 2 Revision",
+    activities: [
+      "Review flashcards for every topic answered incorrectly.",
+      "Read Dexo's 20-second explanation for each weak topic.",
+      "Retry incorrect questions once.",
+      "Review the explanation immediately after each answer."
+    ]
+  },
+  bossFight: {
+    description:
+      "Answer questions to damage the Week 2 boss. Correct answers reduce its health. Wrong answers cost one heart.",
+    correctAnswerEffect: "Damage the boss",
+    wrongAnswerEffect: "Lose one heart",
+    unlockRequirement: "Score at least 70% to unlock Day 14."
+  },
+  questions: [
+    {
+      question: "Which lookup function can search in either direction?",
+      options: ["VLOOKUP only", "XLOOKUP", "COUNTIF", "SUM"],
+      answer: 1,
+      explanation: "XLOOKUP can return matching values from columns on either side of the lookup column."
+    },
+    {
+      question: "What does IFERROR do in a lookup formula?",
+      options: [
+        "Sorts the results",
+        "Displays an alternative result when an error occurs",
+        "Deletes missing rows",
+        "Changes the cell format"
+      ],
+      answer: 1,
+      explanation: "IFERROR lets you provide a useful alternative when a formula returns an error."
+    },
+    {
+      question: "Which PivotTable area contains the values being calculated?",
+      options: ["Rows", "Columns", "Values", "Filters"],
+      answer: 2,
+      explanation: "The Values area contains fields summarised using Sum, Count or Average."
+    },
+    {
+      question: "What does a slicer do?",
+      options: [
+        "Creates a new worksheet",
+        "Provides a visual filter",
+        "Removes duplicate records",
+        "Converts text into numbers"
+      ],
+      answer: 1,
+      explanation: "A slicer provides visible buttons for filtering connected PivotTables and charts."
+    },
+    {
+      question: "Which is a data-quality dimension?",
+      options: ["Completeness", "Decoration", "Animation", "Font size"],
+      answer: 0,
+      explanation: "Completeness measures whether required data values are present."
+    },
+    {
+      question: "What does TRIM help correct?",
+      options: [
+        "Extra spaces in text",
+        "Incorrect chart titles",
+        "Duplicate worksheets",
+        "Date calculations"
+      ],
+      answer: 0,
+      explanation: "TRIM removes unnecessary spaces from text."
+    },
+    {
+      question: "Why should the original raw dataset be preserved?",
+      options: [
+        "To make the file larger",
+        "To retain an unchanged source for checking and auditing",
+        "To prevent sorting",
+        "To avoid creating charts"
+      ],
+      answer: 1,
+      explanation: "Keeping raw data allows an analyst to verify and reproduce cleaning decisions."
+    },
+    {
+      question: "Why can 12/03/2025 be ambiguous?",
+      options: [
+        "It may mean 12 March or December 3",
+        "It is always invalid",
+        "It contains no year",
+        "It cannot be stored in Excel"
+      ],
+      answer: 0,
+      explanation: "The interpretation depends on the date convention used by the source."
+    },
+    {
+      question: "Which function converts a recognised text date into a date value?",
+      options: ["PROPER", "DATEVALUE", "LEFT", "COUNTIF"],
+      answer: 1,
+      explanation: "DATEVALUE converts a recognised date string into a spreadsheet date value."
+    },
+    {
+      question: "What does the 1.5 × IQR rule identify?",
+      options: [
+        "Potential outliers",
+        "Duplicate column names",
+        "Missing worksheet tabs",
+        "Text formatting"
+      ],
+      answer: 0,
+      explanation: "The IQR rule flags unusually low or high values for investigation."
+    },
+    {
+      question: "A city appears as 'Hyd', 'HYD' and 'Hyderabad'. What is a reliable cleaning approach?",
+      options: [
+        "Delete all three values",
+        "Use a mapping table",
+        "Convert them into dates",
+        "Change their font"
+      ],
+      answer: 1,
+      explanation: "A mapping table replaces known variants with one approved city name."
+    },
+    {
+      question: "A dashboard has twelve unrelated charts and no clear priority. What is the main problem?",
+      options: [
+        "Too much visual clutter",
+        "Too few worksheets",
+        "Incorrect database keys",
+        "Too many formulas"
+      ],
+      answer: 0,
+      explanation: "A dashboard needs visual hierarchy and only useful charts."
+    },
+    {
+      question: "Where should the most important KPI normally appear?",
+      options: [
+        "In a hidden sheet",
+        "In a prominent position near the top",
+        "Only in the notes",
+        "At the end of the workbook"
+      ],
+      answer: 1,
+      explanation: "Prominent placement helps users find important information quickly."
+    },
+    {
+      question: "Which feature is useful for displaying a small trend inside a worksheet cell?",
+      options: ["Slicer", "Sparkline", "Mapping table", "Data validation"],
+      answer: 1,
+      explanation: "A sparkline is a small chart displayed inside a cell."
+    },
+    {
+      question: "What should a dashboard notes sheet document?",
+      options: [
+        "Only colours and fonts",
+        "Data sources, refresh date and KPI definitions",
+        "Unrelated personal notes",
+        "Only chart screenshots"
+      ],
+      answer: 1,
+      explanation: "Documentation makes the dashboard easier to understand and maintain."
+    }
+  ]
+};
+
+export const projectDay14 = {
+  title: "Retail Sales Cleanup and Dashboard",
+  duration: "2–3 hours",
+  maxXP: 300,
+
+  story:
+    "Retail sales data has arrived from three stores. Each store uses inconsistent formats. Your job is to clean the data, document every correction and create a one-page dashboard for leadership.",
+
+  requirements: [
+    "Copy the original raw data into a protected worksheet.",
+    "Identify and remove confirmed duplicate records.",
+    "Standardise inconsistent text values and date formats.",
+    "Review missing values and decide whether to fill, flag or leave them.",
+    "Calculate and investigate unusual values using suitable outlier checks.",
+    "Record every cleaning action and the number of affected rows.",
+    "Create PivotTables for revenue by region, month and category.",
+    "Build a one-screen dashboard with useful slicers.",
+    "Verify dashboard totals against the cleaned dataset."
+  ],
+
+  steps: [
+    {
+      title: "Protect the raw data",
+      detail:
+        "Keep an unchanged copy of the original sales data. Create a separate worksheet for cleaning so that every correction can be checked."
+    },
+    {
+      title: "Clean the sales records",
+      detail:
+        "Review duplicates, inconsistent text, date formats, missing values and unusual prices or quantities. Investigate before deleting or changing values."
+    },
+    {
+      title: "Create a cleaning log",
+      detail:
+        "Record the issue, action taken, number of affected rows and reason for each correction."
+    },
+    {
+      title: "Build PivotTables",
+      detail:
+        "Summarise revenue by region, month and product category. Check that the summaries match the cleaned data."
+    },
+    {
+      title: "Create the dashboard",
+      detail:
+        "Arrange the most important KPIs and charts on one screen. Add slicers so managers can explore the results."
+    }
+  ],
+
+  deliverables: [
+    "Protected raw-data worksheet",
+    "Cleaned retail sales dataset",
+    "Documented cleaning log",
+    "PivotTables for region, month and category",
+    "One-page dashboard with slicers"
+  ],
+
+  stretchGoal:
+    "Calculate a data-quality score before and after cleaning. Compare the two scores and explain how the cleaning process improved data quality.",
+
+  stretchXP: 50,
+
+  rubric: [
+    { category: "Correctness", points: 30, description: "Accurate cleaning, calculations and summaries." },
+    { category: "Insight", points: 25, description: "Useful findings from retail sales data." },
+    { category: "Clarity and visuals", points: 20, description: "Clear, readable dashboard and charts." },
+    { category: "Process", points: 15, description: "Documented and reproducible cleaning process." },
+    { category: "Creativity", points: 10, description: "Thoughtful presentation and useful design." }
+  ]
+};
+
 };
 
 export const bossQuiz = {
