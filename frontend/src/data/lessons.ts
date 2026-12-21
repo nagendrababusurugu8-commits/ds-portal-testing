@@ -973,7 +973,7 @@ export const projectDay14 = {
   ]
 };
 
-};
+
 
 export const bossQuiz = {
   title: "Boss Quiz: Spreadsheet Skills",
