@@ -27,8 +27,333 @@ const slide = (
   topics: LessonSlide["topics"]
 ): LessonSlide => ({ title, topics });
 
+const lessons11to20: Record<number, DailyLesson> = {
+  11: {
+    title: "Data Cleaning II: Dates, Text and Outliers",
+    introduction: "At Spreadsheet Village, two reports show different dates for the same sale. Your job is to make dates, text and unusual values consistent before analysis.",
+    slides: [
+      { title: "Why dates need standardising", topics: [
+        { heading: "Text dates and real dates", explanation: "A date that looks correct may still be stored as text. Spreadsheet tools cannot reliably sort or calculate with text dates.", example: "'15/03/2025' may be text, while a real date is stored as a date value." },
+        { heading: "DATEVALUE", explanation: "DATEVALUE converts a date written as text into a spreadsheet date value when the text format is recognised.", example: "=DATEVALUE(A2) converts a recognised text date in A2." },
+        { heading: "Ambiguous date order", explanation: "The same text can mean different dates under day-month and month-day settings. Confirm the source region before converting.", example: "12/03/2025 can mean 12 March or December 3." }
+      ]},
+      { title: "Make text consistent", topics: [
+        { heading: "UPPER", explanation: "UPPER changes every letter in text to uppercase. It is useful for standard codes.", example: "=UPPER('hyd') returns HYD." },
+        { heading: "PROPER", explanation: "PROPER capitalises the first letter of each word. Use it for readable names, but check special names manually.", example: "=PROPER('new delhi') returns New Delhi." },
+        { heading: "LEFT and MID", explanation: "LEFT extracts characters from the beginning; MID extracts characters from a chosen position.", example: "=LEFT('HYD-204',3) returns HYD." }
+      ]},
+      { title: "Join and format values", topics: [
+        { heading: "TEXTJOIN", explanation: "TEXTJOIN combines text from multiple cells and can insert a separator between values.", example: "=TEXTJOIN(', ',TRUE,A2:C2) joins non-empty values." },
+        { heading: "Number formats", explanation: "Formatting changes how a value is displayed, not the underlying value. Keep dates, currency and percentages clearly formatted.", example: "A stored value of 0.25 can display as 25% when formatted as a percentage." },
+        { heading: "Clean before combining", explanation: "Trim spaces and standardise spelling before joining text. Otherwise small differences remain in the final label.", example: "'Hyderabad ' and 'Hyderabad' may be treated as different labels." }
+      ]},
+      { title: "Use mapping tables", topics: [
+        { heading: "What is a mapping table?", explanation: "A mapping table lists inconsistent versions and the approved standard value for each one.", example: "'Hyd', 'HYD' and 'Hyderabad' all map to 'Hyderabad'." },
+        { heading: "Why mapping is safer", explanation: "A mapping table makes corrections repeatable and easier to audit than editing each cell by hand.", example: "Use a lookup to replace every known city variation with one standard name." },
+        { heading: "Review unmatched values", explanation: "Any value missing from the mapping table should be checked instead of being silently changed.", example: "Add 'Hydrabad' to the review list and confirm its intended spelling." }
+      ]},
+      { title: "Find unusual values with IQR", topics: [
+        { heading: "Quartiles", explanation: "Q1 is the 25th percentile and Q3 is the 75th percentile. The interquartile range measures the spread of the middle half of values.", example: "If Q1 is 20 and Q3 is 60, IQR is 40." },
+        { heading: "The 1.5 × IQR rule", explanation: "Flag values below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR for investigation.", example: "With Q1=20 and IQR=40, values above 80 are flagged because Q3 + 1.5×IQR = 120." },
+        { heading: "Flag, do not automatically delete", explanation: "An outlier may be an error or a genuine unusual event. Investigate it before deciding what to do.", example: "A very large order may be valid bulk purchasing." }
+      ]},
+      { title: "Put the cleaning process together", topics: [
+        { heading: "Convert dates", explanation: "Check the source date order, convert text dates, and confirm that sorting works chronologically.", example: "Sort converted dates from oldest to newest and inspect a few records." },
+        { heading: "Standardise text", explanation: "Apply consistent case and use a mapping table for city and state variants.", example: "Map 'TS', 'Telangana' and approved variants to 'Telangana'." },
+        { heading: "Document unusual values", explanation: "Record the rule used, the number of values flagged and the decision for each reviewed outlier.", example: "Cleaning log: 8 quantity values flagged; 6 confirmed; 2 corrected after source check." }
+      ]}
+    ],
+    practice: ["Convert a column of text dates into real dates.", "Switch the assumed region order and observe how an ambiguous date changes.", "Use PROPER or UPPER to standardise labels, then identify values that need a mapping table."],
+    task: "Standardise all date formats. Fix city and state variations with a mapping table. Calculate the IQR for price and quantity, flag outliers and record whether each is valid or needs correction.",
+    reflection: "Which cleaning rule made the biggest difference? How did you confirm that your dates were interpreted correctly?",
+    quiz: [
+      { question: "Why can 12/03/2025 be risky to convert without checking the source?", options: ["It may mean 12 March or December 3", "It is always invalid", "It contains too many digits", "It is already a number"], answer: 0, explanation: "Day-month and month-day settings can interpret the same text differently." },
+      { question: "Which function changes text to title-style capitalisation?", options: ["UPPER", "PROPER", "LEFT", "TEXTJOIN"], answer: 1, explanation: "PROPER capitalises the first letter of each word." },
+      { question: "What is the main purpose of a mapping table?", options: ["Create charts", "Standardise known spelling variations", "Remove every blank", "Calculate averages"], answer: 1, explanation: "It maps inconsistent labels to an approved standard value." },
+      { question: "What does the 1.5 × IQR rule help identify?", options: ["Duplicate rows", "Potential outliers", "Missing column names", "Text dates"], answer: 1, explanation: "It flags values outside the lower and upper IQR fences for investigation." },
+      { question: "How can you check whether a date is a real date value?", options: ["Only change its font", "Try chronological sorting or date calculations", "Make it bold", "Add a colour"], answer: 1, explanation: "Real dates can be sorted and used in date calculations; text may not behave correctly." }
+    ]
+  },
+  12: {
+    title: "Excel Dashboards",
+    introduction: "The CEO needs one clear screen before the morning meeting. Build a dashboard that answers the most important business questions quickly.",
+    slides: [
+      { title: "Start with the audience", topics: [
+        { heading: "One-screen purpose", explanation: "A dashboard is a focused view of important measures, trends and comparisons. It should answer a business question, not display every available number.", example: "A sales dashboard can show revenue, orders, average order value and monthly trend." },
+        { heading: "KPI cards", explanation: "KPI cards show important measures in a large, easy-to-scan format.", example: "Revenue: ₹12.5 lakh; Orders: 840; Average order value: ₹1,488." },
+        { heading: "Choose meaningful KPIs", explanation: "Select measures that connect directly to the audience's decisions. Define each KPI so everyone interprets it consistently.", example: "Define revenue as net sales after approved discounts and returns." }
+      ]},
+      { title: "Create visual hierarchy", topics: [
+        { heading: "Most important first", explanation: "People often begin scanning near the top-left. Place the most important KPI or headline insight there.", example: "Put total revenue in the first KPI card." },
+        { heading: "Group related information", explanation: "Keep related KPIs and charts together. Use spacing and clear titles to separate sections.", example: "Place monthly revenue and monthly orders beside each other." },
+        { heading: "Avoid clutter", explanation: "Remove decoration that does not help users understand the data. Leave enough white space for the dashboard to breathe.", example: "Use a few useful charts instead of many tiny charts." }
+      ]},
+      { title: "Pivot charts and slicers", topics: [
+        { heading: "Pivot chart", explanation: "A pivot chart visualises a PivotTable summary and can update when the pivot data changes.", example: "Show revenue by region using a pivot chart." },
+        { heading: "Slicer", explanation: "A slicer is a visual filter that lets users select categories with buttons.", example: "Choose North or South to filter connected pivot charts." },
+        { heading: "Slicer versus ordinary filter", explanation: "Both filter data, but slicers make available choices visible and easy to use on a dashboard.", example: "A store manager clicks the Hyderabad slicer button to focus on that store." }
+      ]},
+      { title: "Show small trends", topics: [
+        { heading: "Sparklines", explanation: "A sparkline is a tiny chart inside a cell. It gives a quick view of a trend without taking much space.", example: "Show 12 months of sales movement beside each region name." },
+        { heading: "Choose the right chart", explanation: "Use columns for comparisons, lines for trends over time and bars for ranked categories.", example: "A line chart is useful for monthly revenue movement." },
+        { heading: "Label clearly", explanation: "Titles, axes, units and dates should make the chart understandable without a long explanation.", example: "Use 'Monthly revenue (₹)' rather than 'Chart 1'." }
+      ]},
+      { title: "Keep the dashboard consistent", topics: [
+        { heading: "Consistent formatting", explanation: "Use a small set of fonts, colours, number formats and chart styles across the page.", example: "Display all revenue values in ₹ lakh with one decimal place." },
+        { heading: "Readable numbers", explanation: "Use suitable units and avoid unnecessary decimal places. Keep percentage and currency formats distinct.", example: "Show 18.5% rather than 0.185 for a percentage KPI." },
+        { heading: "Test the layout", explanation: "Check the dashboard at normal screen size and confirm that filters and labels remain usable.", example: "Ask a colleague to find the top region without giving them instructions." }
+      ]},
+      { title: "Document and publish", topics: [
+        { heading: "Notes sheet", explanation: "A notes sheet records data sources, refresh date, KPI definitions and important assumptions.", example: "Source: Store sales export; refreshed: 16 December; revenue excludes cancelled orders." },
+        { heading: "Refresh and verify", explanation: "Refresh pivot tables and confirm totals against the source data before sharing.", example: "Compare dashboard total revenue with the cleaned data total." },
+        { heading: "Tell the story", explanation: "A dashboard should help the audience notice what changed and decide what to do next.", example: "Revenue rose overall, but the South region declined for two months." }
+      ]}
+    ],
+    practice: ["Create three KPI cards from PivotTable values.", "Add a slicer and test how it changes a connected chart.", "Choose a chart for a monthly trend and add a clear title and units."],
+    task: "Using your cleaned data, build a one-screen dashboard with 4 KPIs, 3 charts, 2 slicers and a notes box documenting sources and definitions.",
+    reflection: "Can a manager understand the main message in 30 seconds? Which chart or KPI helps them make a decision?",
+    quiz: [
+      { question: "Where should the most important KPI usually appear?", options: ["Hidden at the bottom", "Near the top-left in a clear position", "On a separate hidden sheet", "Only in a note"], answer: 1, explanation: "A strong visual hierarchy puts the most important information where viewers are likely to look first." },
+      { question: "What is a slicer mainly used for?", options: ["Filtering pivot data interactively", "Changing cell fonts", "Writing formulas", "Removing duplicates"], answer: 0, explanation: "Slicers provide visible, clickable filters for connected PivotTables and charts." },
+      { question: "What is a sparkline?", options: ["A full-page dashboard", "A small chart inside a cell", "A database key", "A text-cleaning formula"], answer: 1, explanation: "Sparklines show a compact trend within a worksheet cell." },
+      { question: "What is a warning sign of a poor dashboard?", options: ["Clear KPI definitions", "Consistent number formats", "Too many charts without hierarchy", "A notes sheet"], answer: 2, explanation: "Too many competing charts make the main message difficult to find." },
+      { question: "Why include a notes sheet?", options: ["To document sources and assumptions", "To hide errors", "To replace the dashboard", "To add decoration"], answer: 0, explanation: "Documentation helps users understand where data came from and how measures are defined." }
+    ]
+  },
+  15: {
+    title: "Databases and Tables 101",
+    introduction: "Excel is struggling with a growing store dataset. The engineering team says it is time to understand how databases organise information.",
+    slides: [
+      { title: "Database foundations", topics: [
+        { heading: "Database", explanation: "A database is an organised collection of related information that can be stored, searched and updated.", example: "A retail database stores customers, orders, products and payments." },
+        { heading: "Table, row and column", explanation: "A table stores one kind of entity. Each row is a record and each column stores an attribute.", example: "In Customers, one row represents one customer and columns store name and email." },
+        { heading: "Why structure matters", explanation: "A consistent structure makes information easier to query, validate and maintain.", example: "Store each customer once and refer to that customer from their orders." }
+      ]},
+      { title: "Keys identify records", topics: [
+        { heading: "Primary key", explanation: "A primary key uniquely identifies each row in a table. It should not be duplicated or missing.", example: "customer_id identifies one customer record." },
+        { heading: "Foreign key", explanation: "A foreign key stores a value that refers to a key in another table, connecting related records.", example: "orders.customer_id refers to customers.customer_id." },
+        { heading: "Why names are weaker keys", explanation: "Names can repeat or change. A stable ID is safer for linking records.", example: "Two customers may both be named Rahul Kumar, but their customer IDs differ." }
+      ]},
+      { title: "Understand relationships", topics: [
+        { heading: "One-to-many", explanation: "One record in a parent table can relate to many records in another table.", example: "One customer can place many orders." },
+        { heading: "Many-to-many", explanation: "Many records on each side can relate to many records on the other side. A linking table usually represents this relationship.", example: "An order can contain many products, and a product can appear in many orders; order_items links them." },
+        { heading: "Avoid repeating groups", explanation: "Do not store a list of repeating values in one cell or column when they should be separate records.", example: "Store each order item as its own row in order_items." }
+      ]},
+      { title: "Schema and ER diagrams", topics: [
+        { heading: "Schema", explanation: "A schema describes the structure of a database, including tables, columns, data types and relationships.", example: "The orders table has order_id, customer_id, order_date and total_amount." },
+        { heading: "ER diagram", explanation: "An entity-relationship diagram shows entities, their attributes and how they connect.", example: "Draw Customers connected to Orders with a one-to-many relationship." },
+        { heading: "Cardinality", explanation: "Cardinality describes how many records can participate in a relationship, such as one-to-many.", example: "One category can contain many products." }
+      ]},
+      { title: "Databases at scale", topics: [
+        { heading: "Why not only spreadsheets?", explanation: "Databases are designed for structured storage, concurrent access, constraints and querying large datasets.", example: "Many staff can work with store orders through an application backed by a database." },
+        { heading: "Reliable relationships", explanation: "Keys and constraints help prevent invalid references and maintain data consistency.", example: "A database can reject an order that references a customer ID that does not exist." },
+        { heading: "Query instead of loading everything", explanation: "SQL lets you request only the rows and columns needed for a question.", example: "Retrieve only Hyderabad orders above ₹5,000 instead of opening every record." }
+      ]},
+      { title: "Meet SQL", topics: [
+        { heading: "What is SQL?", explanation: "SQL is a language used to define, retrieve and change data in relational databases.", example: "SELECT name FROM customers;" },
+        { heading: "SQL dialects", explanation: "Different database systems support SQL with small syntax and feature differences. Learn the database used by your project.", example: "PostgreSQL, MySQL and SQL Server each have their own SQL dialect details." },
+        { heading: "Read the data model first", explanation: "Before writing queries, identify the tables, keys and relationships that contain the required information.", example: "To find customer names for orders, connect Orders to Customers using customer_id." }
+      ]}
+    ],
+    practice: ["Identify the primary key in four sample tables.", "Mark the foreign keys and draw the relationships between Customers, Orders, Order_Items and Products.", "Decide which relationships are one-to-many and which need a linking table."],
+    task: "Draw an ER diagram for a store with customers, orders, order_items, products and categories. Mark primary keys, foreign keys and relationship cardinalities. List five business questions the database can answer.",
+    reflection: "Which relationship was hardest to model? How does using IDs make the data more reliable?",
+    quiz: [
+      { question: "What is the main job of a primary key?", options: ["Uniquely identify a row", "Store a chart", "Sort every table", "Repeat a name"], answer: 0, explanation: "A primary key uniquely identifies each record in its table." },
+      { question: "Which is a one-to-many relationship?", options: ["One customer can have many orders", "One order must have one product only", "Every row has no key", "A cell contains a list"], answer: 0, explanation: "One customer may be related to several order records." },
+      { question: "Why is a schema useful?", options: ["It defines database structure", "It colours charts", "It replaces all data", "It creates passwords"], answer: 0, explanation: "A schema documents tables, columns, types and relationships." },
+      { question: "Why can a database work better than a spreadsheet at scale?", options: ["It supports structured querying and concurrent access", "It has no rules", "It stores everything in one cell", "It removes the need for data quality"], answer: 0, explanation: "Databases are designed for structured data, multiple users and reliable querying." },
+      { question: "What does an ER diagram show?", options: ["Only chart colours", "Entities and their relationships", "Only monthly totals", "A list of formulas"], answer: 1, explanation: "An ER diagram represents entities, attributes, keys and relationships." }
+    ]
+  },
+  16: {
+    title: "SELECT, WHERE, ORDER BY",
+    introduction: "The sales manager asks: show every order over ₹5,000 from Hyderabad last month. SQL helps you ask the database for exactly those records.",
+    slides: [
+      { title: "Choose the data", topics: [
+        { heading: "SELECT", explanation: "SELECT names the columns you want returned by a query.", example: "SELECT customer_name, total_amount" },
+        { heading: "FROM", explanation: "FROM identifies the table or tables that provide the data.", example: "SELECT order_id FROM orders;" },
+        { heading: "Choose only needed columns", explanation: "Requesting only useful columns makes results easier to read and avoids unnecessary data.", example: "Select order_date and total_amount when studying order value." }
+      ]},
+      { title: "Filter with WHERE", topics: [
+        { heading: "Comparison operators", explanation: "WHERE filters rows using comparisons such as =, >, <, >= and <=.", example: "WHERE total_amount > 5000" },
+        { heading: "AND, OR and NOT", explanation: "AND requires both conditions, OR accepts either condition, and NOT reverses a condition.", example: "WHERE city = 'Hyderabad' AND total_amount > 5000" },
+        { heading: "Use brackets for clarity", explanation: "Parentheses make the intended logic clear when combining AND and OR.", example: "WHERE city='Hyderabad' AND (status='Paid' OR status='Shipped')" }
+      ]},
+      { title: "Filter lists and ranges", topics: [
+        { heading: "IN", explanation: "IN checks whether a value matches any item in a supplied list.", example: "WHERE city IN ('Hyderabad','Pune')" },
+        { heading: "BETWEEN", explanation: "BETWEEN checks whether a value falls within an inclusive range.", example: "WHERE total_amount BETWEEN 1000 AND 5000" },
+        { heading: "LIKE", explanation: "LIKE searches text patterns. The percent sign matches any number of characters and underscore matches one character.", example: "WHERE customer_name LIKE 'A%' finds names beginning with A." }
+      ]},
+      { title: "Handle missing values", topics: [
+        { heading: "NULL means unknown or missing", explanation: "NULL is not the same as zero or an empty text value. It represents a missing or unknown value.", example: "A delivery_date may be NULL while an order is still pending." },
+        { heading: "IS NULL", explanation: "Use IS NULL to find rows where a value is missing.", example: "WHERE delivery_date IS NULL" },
+        { heading: "IS NOT NULL", explanation: "Use IS NOT NULL to keep rows that have a value in the column.", example: "WHERE email IS NOT NULL" }
+      ]},
+      { title: "Sort and limit results", topics: [
+        { heading: "ORDER BY", explanation: "ORDER BY sorts the result by one or more columns. ASC is ascending and DESC is descending.", example: "ORDER BY total_amount DESC" },
+        { heading: "LIMIT", explanation: "LIMIT returns only the first specified number of rows after filtering and sorting.", example: "ORDER BY total_amount DESC LIMIT 10" },
+        { heading: "DISTINCT", explanation: "DISTINCT removes duplicate combinations from the selected result columns.", example: "SELECT DISTINCT city FROM customers;" }
+      ]},
+      { title: "Write a readable query", topics: [
+        { heading: "Column aliases", explanation: "An alias gives a result column a temporary, readable name using AS.", example: "SELECT total_amount AS order_value FROM orders;" },
+        { heading: "Clause order", explanation: "A basic query is written SELECT, FROM, WHERE, ORDER BY and LIMIT. Keep clauses in their expected order.", example: "SELECT order_id FROM orders WHERE total_amount > 5000 ORDER BY total_amount DESC LIMIT 5;" },
+        { heading: "Check your result", explanation: "Compare the returned rows with the business question and verify filters, date range and sort direction.", example: "Confirm the query returns Hyderabad orders only and the highest value appears first." }
+      ]}
+    ],
+    practice: ["Select order IDs and dates from the orders table.", "Filter orders by amount and city using AND and OR.", "Find missing delivery dates, then sort the largest orders and return the top five."],
+    task: "Solve 10 query challenges using customers and orders. Include column selection, comparisons, AND/OR, IN, BETWEEN, LIKE, NULL checks, DISTINCT, ORDER BY and top-N results.",
+    reflection: "Which filter condition was easiest to get wrong? How did you verify that the returned rows matched the question?",
+    quiz: [
+      { question: "Which clause chooses the table?", options: ["FROM", "ORDER BY", "LIMIT", "DISTINCT"], answer: 0, explanation: "FROM identifies the source table or tables." },
+      { question: "When is IN useful?", options: ["When checking a value against a list", "When sorting rows", "When checking missing values", "When naming a table"], answer: 0, explanation: "IN is a concise way to match any value in a list." },
+      { question: "In a LIKE pattern, what does 'A%' mean?", options: ["Exactly A", "Starts with A", "Ends with A", "Contains no A"], answer: 1, explanation: "The percent wildcard matches any sequence after the A." },
+      { question: "How do you find rows where a column is missing?", options: ["= NULL", "IS NULL", "LIKE NULL", "BETWEEN NULL"], answer: 1, explanation: "Use IS NULL; equality comparisons with NULL do not work as expected." },
+      { question: "What does ORDER BY total_amount DESC LIMIT 5 do?", options: ["Returns five smallest values", "Returns five largest values", "Returns five random rows", "Deletes five rows"], answer: 1, explanation: "DESC sorts largest to smallest, and LIMIT 5 keeps the first five rows." }
+    ]
+  },
+  17: {
+    title: "GROUP BY and HAVING",
+    introduction: "The store manager wants to know which product category earns the most. Instead of reading every order row, group the rows and calculate summaries.",
+    slides: [
+      { title: "Meet aggregate functions", topics: [
+        { heading: "COUNT", explanation: "COUNT counts rows or non-NULL values, depending on the expression.", example: "COUNT(*) counts all rows in a group." },
+        { heading: "SUM and AVG", explanation: "SUM adds values and AVG calculates their arithmetic mean. NULL values are ignored by these aggregates.", example: "SUM(total_amount) calculates total revenue." },
+        { heading: "MIN and MAX", explanation: "MIN returns the smallest value and MAX returns the largest value in the selected group.", example: "MAX(order_date) finds the latest non-NULL order date." }
+      ]},
+      { title: "Group similar rows", topics: [
+        { heading: "GROUP BY", explanation: "GROUP BY places rows with the same grouping value into a group so aggregate functions can summarise them.", example: "GROUP BY category_id" },
+        { heading: "One result per group", explanation: "A grouped query returns a summary row for each distinct group combination.", example: "Revenue by category returns one row for each category." },
+        { heading: "Select grouped columns", explanation: "A selected column should normally be part of GROUP BY or be used inside an aggregate function.", example: "SELECT category_id, SUM(amount) ... GROUP BY category_id" }
+      ]},
+      { title: "Filter before and after grouping", topics: [
+        { heading: "WHERE", explanation: "WHERE filters individual rows before groups and aggregates are calculated.", example: "WHERE order_date >= DATE '2025-01-01'" },
+        { heading: "HAVING", explanation: "HAVING filters groups after aggregate calculations are available.", example: "HAVING SUM(amount) > 100000" },
+        { heading: "Choose the correct filter", explanation: "Use WHERE for row-level conditions and HAVING for conditions on group summaries.", example: "Filter paid orders with WHERE, then keep categories above ₹1 lakh with HAVING." }
+      ]},
+      { title: "Understand COUNT", topics: [
+        { heading: "COUNT(*)", explanation: "COUNT(*) counts every row in the group, including rows where some columns are NULL.", example: "Count all order records." },
+        { heading: "COUNT(column)", explanation: "COUNT(column) counts only rows where that column is not NULL.", example: "COUNT(delivery_date) counts orders with a recorded delivery date." },
+        { heading: "COUNT(DISTINCT column)", explanation: "This counts unique non-NULL values in a column.", example: "COUNT(DISTINCT customer_id) counts customers represented in the result." }
+      ]},
+      { title: "NULL and grouping", topics: [
+        { heading: "Aggregates and NULL", explanation: "Most aggregate functions ignore NULL values. COUNT(*) is different because it counts rows.", example: "AVG(rating) averages only rows with a non-NULL rating." },
+        { heading: "NULL group", explanation: "Rows with NULL in a grouping column are grouped together as a NULL group.", example: "Orders with no assigned region can appear in one NULL region group." },
+        { heading: "Interpret carefully", explanation: "A count of non-NULL values may be lower than the row count. Explain what each count represents.", example: "100 orders but only 92 non-NULL delivery dates." }
+      ]},
+      { title: "Logical query order", topics: [
+        { heading: "How SQL processes a grouped query", explanation: "A useful logical order is FROM, WHERE, GROUP BY, HAVING, SELECT and ORDER BY.", example: "Rows are filtered before they are grouped." },
+        { heading: "Build in stages", explanation: "Start with the source table, add row filters, then grouping and aggregates, and finally group filters and sorting.", example: "First group orders by category, then calculate revenue." },
+        { heading: "Validate the summary", explanation: "Compare grouped totals with the overall total and check whether NULL groups or filters explain any differences.", example: "The sum of category revenue should reconcile to the filtered total revenue." }
+      ]}
+    ],
+    practice: ["Count the number of orders per customer.", "Calculate total and average order value per category.", "Use HAVING to keep only categories whose revenue is above ₹1 lakh."],
+    task: "Calculate revenue, order count and average order value per category and month. Keep only categories above ₹1 lakh revenue using HAVING. Explain the difference between your row filters and group filters.",
+    reflection: "How would you explain WHERE versus HAVING to a colleague? Which COUNT expression matches the question you were asked?",
+    quiz: [
+      { question: "Which clause filters groups after aggregation?", options: ["WHERE", "HAVING", "FROM", "LIMIT"], answer: 1, explanation: "HAVING applies conditions to grouped results." },
+      { question: "What does COUNT(column) count?", options: ["Every row including NULL", "Only non-NULL values in that column", "Only unique values", "Only negative values"], answer: 1, explanation: "COUNT(column) ignores NULL values in that column." },
+      { question: "Which statement about GROUP BY is correct?", options: ["It combines rows with matching group values", "It sorts every row alphabetically", "It deletes duplicates from the table", "It changes the source data"], answer: 0, explanation: "GROUP BY forms groups so aggregate functions can summarise them." },
+      { question: "How does AVG(amount) treat NULL values?", options: ["Treats NULL as zero", "Ignores NULL values", "Returns every row", "Deletes the group"], answer: 1, explanation: "Aggregate AVG ignores NULL values." },
+      { question: "Which is the useful logical order for a grouped query?", options: ["SELECT, FROM, HAVING, WHERE", "FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY", "ORDER BY, SELECT, FROM", "LIMIT, FROM, WHERE"], answer: 1, explanation: "This is the standard logical processing order used to reason about grouped queries." }
+    ]
+  },
+  18: {
+    title: "Joins I: INNER and LEFT",
+    introduction: "Orders contain customer IDs, but the marketing team needs customer names. A join brings related information together using matching keys.",
+    slides: [
+      { title: "Why tables are joined", topics: [
+        { heading: "Related information lives in separate tables", explanation: "A relational database separates entities to reduce repetition. A query can combine them when a question needs fields from both.", example: "Orders stores customer_id; Customers stores customer_name." },
+        { heading: "Join key", explanation: "A join key is the column used to match records between tables. It should represent the same identifier on both sides.", example: "orders.customer_id = customers.customer_id" },
+        { heading: "ON condition", explanation: "ON states how rows from the tables should match. Check that the condition uses the correct key columns.", example: "JOIN customers c ON o.customer_id = c.customer_id" }
+      ]},
+      { title: "INNER JOIN", topics: [
+        { heading: "Matching rows only", explanation: "INNER JOIN returns combinations where the join condition matches in both tables.", example: "An order appears with its customer details when the customer ID matches." },
+        { heading: "Unmatched rows disappear", explanation: "Rows without a match on either side are not included in an INNER JOIN result.", example: "A customer with no orders does not appear in an orders-to-customers INNER JOIN." },
+        { heading: "Use it for matched records", explanation: "Choose INNER JOIN when the question needs records that have a valid match in both tables.", example: "List orders with the customer who placed each order." }
+      ]},
+      { title: "LEFT JOIN", topics: [
+        { heading: "Keep every left-side row", explanation: "LEFT JOIN keeps all rows from the left table and adds matching values from the right table.", example: "Start with Customers LEFT JOIN Orders to keep customers with no orders." },
+        { heading: "Unmatched right values become NULL", explanation: "If no right-side row matches, the right-side columns in the result are NULL.", example: "A customer who never ordered has NULL order columns." },
+        { heading: "Choose the left table carefully", explanation: "Put the table whose records must all remain on the left side of the join.", example: "To include every customer, start FROM customers." }
+      ]},
+      { title: "Use aliases", topics: [
+        { heading: "Table aliases", explanation: "An alias gives a table a short name within a query. It makes joins easier to read.", example: "FROM orders AS o JOIN customers AS c" },
+        { heading: "Qualify column names", explanation: "When tables share column names, prefix a column with its table or alias to avoid ambiguity.", example: "SELECT o.customer_id, c.customer_name" },
+        { heading: "Readable join layout", explanation: "Put each table and its ON condition on a separate line when queries become longer.", example: "JOIN customers c ON o.customer_id = c.customer_id" }
+      ]},
+      { title: "Watch row counts", topics: [
+        { heading: "One-to-many joins", explanation: "If one left row matches several right rows, the left-side values repeat in the result.", example: "One customer with five orders appears in five joined rows." },
+        { heading: "Row multiplication", explanation: "Joining two tables at the wrong level of detail can multiply rows and inflate totals.", example: "Joining orders to order_items produces one row per item, not one row per order." },
+        { heading: "Check the grain", explanation: "Before aggregating, decide what one result row represents and whether the join changes that level.", example: "Use order-level totals carefully after joining to item-level records." }
+      ]},
+      { title: "Build a useful join", topics: [
+        { heading: "Join Orders to Customers", explanation: "Match customer IDs to add names to order records.", example: "SELECT c.customer_name, o.order_date FROM orders o JOIN customers c ON o.customer_id=c.customer_id;" },
+        { heading: "Include customers with zero orders", explanation: "Start with Customers and LEFT JOIN Orders so customers without orders remain visible.", example: "SELECT c.customer_id, COUNT(o.order_id) ... GROUP BY c.customer_id" },
+        { heading: "Verify the result", explanation: "Check row counts, unmatched records and duplicate keys. Confirm that the join answers the intended question.", example: "Compare the number of distinct order IDs before and after joining." }
+      ]}
+    ],
+    practice: ["Join Orders to Customers using customer_id.", "Compare the result row count for INNER JOIN and LEFT JOIN.", "Count orders per customer while keeping customers with zero orders."],
+    task: "Join customers, orders and order_items to list customer name, order date, product and amount. Then count orders per customer, including customers with zero orders. Explain why the row count can increase after joining order_items.",
+    reflection: "Which table should be on the left when every customer must appear? What caused any repeated customer names in your result?",
+    quiz: [
+      { question: "Which join keeps only matching rows?", options: ["LEFT JOIN", "INNER JOIN", "FULL JOIN", "CROSS JOIN"], answer: 1, explanation: "INNER JOIN returns rows that satisfy the match condition in both tables." },
+      { question: "Which join keeps every row from the left table?", options: ["INNER JOIN", "LEFT JOIN", "SELF JOIN", "CROSS JOIN"], answer: 1, explanation: "LEFT JOIN preserves all rows from the left-side table." },
+      { question: "What is the ON clause used for?", options: ["To define the matching condition", "To rename a database", "To sort the result", "To remove NULL values"], answer: 0, explanation: "ON specifies how rows from the joined tables match." },
+      { question: "Why use table aliases?", options: ["To make table references shorter and clearer", "To delete duplicate rows", "To change the data type", "To create a new table"], answer: 0, explanation: "Aliases make queries shorter and help distinguish columns from different tables." },
+      { question: "Why might rows multiply after joining Orders to Order_Items?", options: ["An order can have multiple item rows", "SQL always duplicates every row", "The query uses SELECT", "The tables have different names"], answer: 0, explanation: "A one-to-many relationship creates one joined row for each matching item." }
+    ]
+  },
+  19: {
+    title: "Joins II and Subqueries",
+    introduction: "The business wants to find customers who signed up but never ordered. You will use additional join types and queries inside queries.",
+    slides: [
+      { title: "More join types", topics: [
+        { heading: "RIGHT JOIN", explanation: "RIGHT JOIN keeps every row from the right table and matching rows from the left table. It is often possible to rewrite it as a LEFT JOIN by swapping table order.", example: "A RIGHT JOIN can keep every row from the Customers table when Customers is on the right." },
+        { heading: "FULL JOIN", explanation: "FULL OUTER JOIN keeps matched rows and unmatched rows from both tables, filling missing-side columns with NULL.", example: "Compare customer IDs from two systems and keep records found in either system." },
+        { heading: "Join choice follows the question", explanation: "Decide which unmatched records matter before choosing a join type.", example: "Use a full join when you need to see records missing from either source." }
+      ]},
+      { title: "Self joins", topics: [
+        { heading: "What is a self join?", explanation: "A self join joins a table to itself using two different aliases.", example: "Employees can be joined to Employees to find each employee's manager." },
+        { heading: "Use separate aliases", explanation: "Aliases distinguish the two roles played by the same table.", example: "employees e JOIN employees m ON e.manager_id=m.employee_id" },
+        { heading: "Avoid accidental matches", explanation: "Use a clear relationship condition so each row connects to the intended related row.", example: "Match manager_id to employee_id, not employee name to itself." }
+      ]},
+      { title: "Find records with no match", topics: [
+        { heading: "Anti-join idea", explanation: "An anti-join returns rows from one table that have no matching row in another table.", example: "Find customers who have no orders." },
+        { heading: "LEFT JOIN with IS NULL", explanation: "Keep the left table, left join the related table, then filter for a NULL right-side key.", example: "LEFT JOIN orders o ... WHERE o.order_id IS NULL" },
+        { heading: "Check a non-nullable key", explanation: "Test a right-side key that should always exist on matched records. This makes the no-match test reliable.", example: "Use o.order_id IS NULL after the join." }
+      ]},
+      { title: "Subqueries in WHERE", topics: [
+        { heading: "What is a subquery?", explanation: "A subquery is a query nested inside another SQL statement. It can provide values or a result set to the outer query.", example: "Find products whose price is above the average price." },
+        { heading: "IN with a subquery", explanation: "IN checks whether a value appears in the set returned by a subquery.", example: "WHERE customer_id IN (SELECT customer_id FROM orders)" },
+        { heading: "EXISTS", explanation: "EXISTS checks whether the subquery returns at least one row. It is often useful for checking related records.", example: "WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.customer_id)" }
+      ]},
+      { title: "Subqueries and set operations", topics: [
+        { heading: "Subquery in FROM", explanation: "A subquery in FROM creates a derived result that the outer query can treat like a table.", example: "SELECT x.customer_id FROM (SELECT customer_id, SUM(amount) spend FROM orders GROUP BY customer_id) x" },
+        { heading: "UNION", explanation: "UNION combines compatible result sets and removes duplicate rows. Both queries need the same number of columns with compatible types.", example: "Combine current and archived customer lists." },
+        { heading: "UNION ALL", explanation: "UNION ALL combines result sets and keeps duplicates. It can be more efficient when duplicate removal is not required.", example: "Append two monthly transaction extracts while retaining every row." }
+      ]},
+      { title: "Avoid common traps", topics: [
+        { heading: "NOT IN and NULL", explanation: "If a NOT IN subquery returns NULL, the comparison can produce unknown results and unexpectedly return no rows.", example: "Prefer NOT EXISTS for a robust no-related-record check when NULLs may occur." },
+        { heading: "Choose IN or EXISTS", explanation: "IN is clear for checking membership in a set. EXISTS is useful for checking whether a related row exists, especially with correlated conditions.", example: "Use EXISTS to find customers with at least one order." },
+        { heading: "Test small examples", explanation: "Check subqueries independently and inspect NULL values before relying on the final result.", example: "Run the inner query alone to see whether it returns unexpected NULLs." }
+      ]}
+    ],
+    practice: ["Write a LEFT JOIN anti-join to find customers with no orders.", "Use a subquery to find products priced above the average.", "Compare UNION with UNION ALL using two small result sets."],
+    task: "Find customers with no orders, products never sold, and customers whose total spend is above average spend. Use an anti-join for the first two and a subquery for the average-spend comparison.",
+    reflection: "When would you choose NOT EXISTS instead of NOT IN? What does UNION remove that UNION ALL keeps?",
+    quiz: [
+      { question: "What does an anti-join find?", options: ["Rows with no matching record", "Only duplicate rows", "The largest values", "Every possible pair"], answer: 0, explanation: "An anti-join returns records from one side that have no match on the other side." },
+      { question: "What does EXISTS test?", options: ["Whether a subquery returns at least one row", "Whether a value is the largest", "Whether a column is sorted", "Whether two tables have the same name"], answer: 0, explanation: "EXISTS is true when its subquery returns at least one row." },
+      { question: "What is the difference between UNION and UNION ALL?", options: ["UNION removes duplicate rows; UNION ALL keeps them", "UNION sorts; UNION ALL deletes", "They are always identical", "UNION only works with numbers"], answer: 0, explanation: "UNION removes duplicates, while UNION ALL preserves all rows." },
+      { question: "What is a self join?", options: ["Joining a table to itself", "Joining without a condition", "Joining only two databases", "Removing a table"], answer: 0, explanation: "A self join uses the same table twice with different aliases." },
+      { question: "Where can a subquery appear?", options: ["Only in ORDER BY", "In places such as WHERE or FROM", "Only in a comment", "Only outside SQL"], answer: 1, explanation: "Subqueries can be used in clauses such as WHERE and FROM, depending on the query." }
+    ]
+  }
+};
+
 export const lessons: Record<number, DailyLesson> = {
-  2: {
+2: {
     title: "Data Types and Spreadsheet Anatomy",
     introduction:
       "Zenvo Mart has a sales sheet, but its dates, prices and product names are mixed up. Before analysing data, we must understand how it is organised.",
@@ -419,561 +744,8 @@ export const lessons: Record<number, DailyLesson> = {
       { question: "What belongs in a cleaning log?", options: ["Only the analyst's name", "Actions taken and their results", "Unrelated notes", "Passwords"], answer: 1, explanation: "A cleaning log records the changes made and helps others understand the process." }
     ]
   },
-  
-  11: {
-    title: "Data Cleaning II: Dates, Text and Outliers",
-    introduction:
-      "Zenvo Mart has sales records with mixed date formats, inconsistent city names and unusual prices. Before analysing sales, we must make these values reliable.",
-    slides: [
-      slide("Understanding and standardising dates", [
-        {
-          heading: "Text dates and real dates",
-          explanation:
-            "A date that looks correct on the screen may actually be stored as text. Spreadsheet software can calculate with a real date, but text dates may not sort or calculate correctly. Check the cell format and test whether the value behaves like a date.",
-          example: "A text value such as '15-03-2025' may need conversion before it can be used in date calculations."
-        },
-        {
-          heading: "Converting text into dates",
-          explanation:
-            "DATEVALUE converts a date written as text into a date serial value that spreadsheet software can recognise. After conversion, apply a consistent date format so the entire dataset follows the same display convention.",
-          example: "=DATEVALUE(A2) converts a recognised text date in A2 into a date value."
-        },
-        {
-          heading: "Day-month and month-day confusion",
-          explanation:
-            "A value such as 12/03/2025 can mean 12 March or December 3 depending on the regional date convention. Never assume the meaning from the numbers alone. Confirm the source format and regional settings before converting an entire column.",
-          example: "Compare 12/03/2025 with 03/12/2025 and verify which date convention the source system uses."
-        }
-      ]),
-      slide("Cleaning text values", [
-        {
-          heading: "UPPER and PROPER",
-          explanation:
-            "Text values often contain inconsistent capitalisation. UPPER converts all letters to uppercase, while PROPER capitalises the first letter of each word. Consistent text makes categories easier to group and compare.",
-          example: "=PROPER(A2) changes 'HYDERABAD' to 'Hyderabad'."
-        },
-        {
-          heading: "Extracting text with LEFT and MID",
-          explanation:
-            "LEFT extracts characters from the beginning of a text value. MID extracts characters from a position you specify. These functions are useful when a code or label contains several pieces of information in one cell.",
-          example: "=LEFT(A2,3) returns the first three characters from A2."
-        },
-        {
-          heading: "Combining text with TEXTJOIN",
-          explanation:
-            "TEXTJOIN combines text from multiple cells using a separator. It can also ignore empty cells. This is useful when separate address or location fields need to be combined into one readable value.",
-          example: '=TEXTJOIN(", ",TRUE,A2:C2) combines the values with commas.'
-        }
-      ]),
-      slide("Standardising inconsistent values", [
-        {
-          heading: "Consistent number formats",
-          explanation:
-            "Numbers may represent the same quantity but appear differently because of currency symbols, decimal places or percentage formats. Apply a consistent format without accidentally changing the underlying values.",
-          example: "Display all sales amounts as currency with two decimal places."
-        },
-        {
-          heading: "Using mapping tables",
-          explanation:
-            "A mapping table lists inconsistent spellings and their approved replacement. It is safer than correcting values one by one because the same rule can be applied repeatedly and documented.",
-          example: "Map 'Hyd', 'Hyderabad' and 'HYDERABAD' to one standard city name."
-        },
-        {
-          heading: "Checking cleaned text",
-          explanation:
-            "After standardising values, review the unique entries and compare them with the original data. Check for remaining spelling variants, blank values and accidental replacements before using the cleaned column in analysis.",
-          example: "Create a unique city list and confirm that each city has one approved spelling."
-        }
-      ]),
-      slide("Finding unusual values with IQR", [
-        {
-          heading: "What is an outlier?",
-          explanation:
-            "An outlier is a value that is unusually far from the rest of the observations. It may be a data-entry mistake, a genuine unusual transaction or a special business event. Investigate it before deciding what to do.",
-          example: "A product normally priced at ₹500 appearing as ₹50,000 should be checked."
-        },
-        {
-          heading: "Understanding the interquartile range",
-          explanation:
-            "The interquartile range measures the spread of the middle half of the data. It is calculated by subtracting the first quartile from the third quartile: IQR = Q3 - Q1.",
-          example: "If Q1 is 100 and Q3 is 300, the IQR is 200."
-        },
-        {
-          heading: "Applying the 1.5 times IQR rule",
-          explanation:
-            "A common rule flags values below Q1 - 1.5 × IQR or above Q3 + 1.5 × IQR for investigation. A flagged value is not automatically wrong; check the source and business context before changing it.",
-          example: "With Q1 = 100 and Q3 = 300, investigate values below -200 or above 600."
-        }
-      ])
-    ],
-    practice: [
-      "Identify whether a date column contains real dates or text dates.",
-      "Convert a text date using DATEVALUE.",
-      "Explain why 12/03/2025 can be ambiguous.",
-      "Use PROPER to standardise city names.",
-      "Use LEFT or MID to extract part of a code.",
-      "Create a mapping table for inconsistent city spellings.",
-      "Calculate Q1, Q3 and IQR for a numeric column.",
-      "Flag unusual values using the 1.5 × IQR rule."
-    ],
-    task:
-      "Clean a sales dataset by standardising its date format, correcting city and state spelling variants with a mapping table, and flagging unusual price and quantity values using the IQR method. Keep a record of the corrections and explain why each change was needed.",
-    reflection:
-      "Which cleaning problem was most difficult to identify: dates, inconsistent text or outliers? Explain how you checked that your correction was reliable.",
-    quiz: [
-      {
-        question: "Why can 12/03/2025 be ambiguous?",
-        options: [
-          "It contains too many digits",
-          "It may mean 12 March or December 3",
-          "It is always stored as a number",
-          "It cannot be converted"
-        ],
-        answer: 1,
-        explanation: "The interpretation depends on the date convention used by the source or regional settings."
-      },
-      {
-        question: "Which function converts a recognised text date into a date value?",
-        options: ["PROPER", "LEFT", "DATEVALUE", "TEXTJOIN"],
-        answer: 2,
-        explanation: "DATEVALUE converts a recognised date string into a date serial value."
-      },
-      {
-        question: "Which function capitalises the first letter of each word?",
-        options: ["UPPER", "PROPER", "MID", "COUNT"],
-        answer: 1,
-        explanation: "PROPER applies title-style capitalisation to words."
-      },
-      {
-        question: "What is a mapping table used for?",
-        options: [
-          "Creating charts",
-          "Replacing inconsistent values with standard values",
-          "Deleting every blank row",
-          "Sorting dates"
-        ],
-        answer: 1,
-        explanation: "A mapping table provides a consistent replacement for known variants."
-      },
-      {
-        question: "What does IQR stand for?",
-        options: [
-          "Internal Quality Result",
-          "Interquartile Range",
-          "Individual Query Record",
-          "Integrated Quantity Report"
-        ],
-        answer: 1,
-        explanation: "IQR is Q3 minus Q1 and measures the spread of the middle half of the data."
-      }
-    ]
-  },
-
-  12: {
-    title: "Excel Dashboards",
-    introduction:
-      "The Zenvo Mart CEO needs a clear business summary before the morning meeting. A dashboard brings the most important measures and charts together on one screen.",
-    slides: [
-      slide("Understanding dashboard basics", [
-        {
-          heading: "What is a dashboard?",
-          explanation:
-            "A dashboard is a visual summary of important information. It combines key measures, charts and filters so a user can understand business performance without reading every row of a dataset.",
-          example: "A retail dashboard can show total revenue, number of orders, average order value and sales by region."
-        },
-        {
-          heading: "Key performance indicators",
-          explanation:
-            "A key performance indicator, or KPI, is a measurable value used to monitor progress towards a business objective. A useful KPI has a clear definition and connects to a decision.",
-          example: "Monthly revenue can be a KPI when the business wants to monitor sales performance."
-        },
-        {
-          heading: "KPI cards",
-          explanation:
-            "KPI cards display important values prominently. They should use clear labels, readable numbers and consistent formats so users can understand the measures quickly.",
-          example: "A card can display Total Revenue: ₹8,50,000."
-        }
-      ]),
-      slide("Dashboard layout and hierarchy", [
-        {
-          heading: "Visual hierarchy",
-          explanation:
-            "Visual hierarchy guides the viewer towards the most important information first. Place the most important KPIs in a prominent position, followed by supporting charts and details.",
-          example: "Show revenue and order count at the top, then regional and monthly sales charts."
-        },
-        {
-          heading: "Consistent formatting",
-          explanation:
-            "Use consistent fonts, number formats, spacing and chart styles. Consistency makes the dashboard easier to scan and prevents the design from distracting users from the information.",
-          example: "Use the same currency format for every revenue value."
-        },
-        {
-          heading: "Avoiding dashboard clutter",
-          explanation:
-            "Too many charts, colours and labels make a dashboard difficult to understand. Include only visuals that answer useful business questions and remove decorative elements that do not add meaning.",
-          example: "Use three relevant charts instead of displaying ten charts with repeated information."
-        }
-      ]),
-      slide("Pivot charts and interactive filters", [
-        {
-          heading: "Pivot charts",
-          explanation:
-            "A PivotChart visualises the summary produced by a PivotTable. It helps users compare categories, follow trends and understand how measures change across groups.",
-          example: "Create a column chart showing total revenue by product category."
-        },
-        {
-          heading: "Slicers",
-          explanation:
-            "A slicer is a visual filter that lets users select values such as a region, category or month. It makes dashboard exploration easier because users can see and change the active selection.",
-          example: "Select Hyderabad in a Region slicer to view Hyderabad sales."
-        },
-        {
-          heading: "Slicers compared with ordinary filters",
-          explanation:
-            "Both slicers and filters restrict the data being displayed. Slicers provide visible buttons that are easy for dashboard users to operate, while ordinary filters are often located in table or PivotTable menus.",
-          example: "Use a slicer for region selection on a dashboard that will be used by managers."
-        }
-      ]),
-      slide("Sparklines and dashboard documentation", [
-        {
-          heading: "What are sparklines?",
-          explanation:
-            "Sparklines are small charts displayed inside a worksheet cell. They show a compact trend and are useful when a full chart would take too much space.",
-          example: "Place a small monthly sales trend beside each store's revenue."
-        },
-        {
-          heading: "Documenting the dashboard",
-          explanation:
-            "A notes sheet records where the data came from, when it was refreshed, how KPIs were calculated and what cleaning rules were applied. Documentation helps another analyst understand and maintain the dashboard.",
-          example: "Record the source file, refresh date and definition of total revenue."
-        },
-        {
-          heading: "Refreshing and validating results",
-          explanation:
-            "After the source data changes, refresh PivotTables and PivotCharts. Then verify that totals, filters and KPI cards still match the underlying data.",
-          example: "Compare the dashboard's total revenue with the total from the cleaned sales table."
-        }
-      ])
-    ],
-    practice: [
-      "Identify three useful KPIs for a retail business.",
-      "Explain why KPI cards are used.",
-      "Arrange dashboard elements by importance.",
-      "Choose a suitable chart for comparing categories.",
-      "Create a PivotChart from a PivotTable.",
-      "Explain how a slicer helps dashboard users.",
-      "Describe one useful purpose of a sparkline.",
-      "List the information that belongs on a dashboard notes sheet."
-    ],
-    task:
-      "Build a one-screen Excel dashboard using your cleaned sales data. Include four KPI cards, three relevant charts, two slicers and a notes section documenting the source, refresh date and KPI definitions. Check that the displayed totals match the source data.",
-    reflection:
-      "If the CEO had only one minute to review your dashboard, which KPI or chart should they look at first, and why?",
-    quiz: [
-      {
-        question: "Where should the most important KPI usually appear?",
-        options: [
-          "In a hidden worksheet",
-          "In a prominent position near the top",
-          "Only in the notes sheet",
-          "At the bottom of a long table"
-        ],
-        answer: 1,
-        explanation: "A clear visual hierarchy helps users find the most important information first."
-      },
-      {
-        question: "What is a slicer mainly used for?",
-        options: [
-          "Changing cell fonts",
-          "Visually filtering dashboard data",
-          "Deleting duplicate rows",
-          "Writing formulas"
-        ],
-        answer: 1,
-        explanation: "Slicers provide visible controls for filtering PivotTable or PivotChart data."
-      },
-      {
-        question: "What is a sparkline?",
-        options: [
-          "A small chart inside a cell",
-          "A database table",
-          "A text-cleaning formula",
-          "A worksheet password"
-        ],
-        answer: 0,
-        explanation: "Sparklines show compact trends within worksheet cells."
-      },
-      {
-        question: "Why should a dashboard avoid too many charts?",
-        options: [
-          "Charts cannot show numbers",
-          "It can make the dashboard cluttered and confusing",
-          "Charts always change the source data",
-          "It prevents saving the workbook"
-        ],
-        answer: 1,
-        explanation: "A dashboard should focus on visuals that help answer business questions."
-      },
-      {
-        question: "What should a dashboard notes sheet record?",
-        options: [
-          "Only the dashboard colour",
-          "Source, refresh date and KPI definitions",
-          "The analyst's favourite chart",
-          "Unrelated personal notes"
-        ],
-        answer: 1,
-        explanation: "Documentation helps users understand where the data came from and how measures were calculated."
-      }
-    ]
-  },
-
-export const bossQuizDay13 = {
-  title: "Boss Quiz + Revision – Week 2",
-  durationMinutes: 20,
-  totalQuestions: 15,
-  hearts: 3,
-  passPercentage: 70,
-  maxXP: 150,
-  sections: [
-    "Lookups: VLOOKUP, XLOOKUP and IFERROR",
-    "Pivot tables and slicers",
-    "Five data-quality dimensions",
-    "Cleaning duplicates, spaces and blanks",
-    "Dates, text standardisation and IQR outliers",
-    "Excel dashboard design and KPIs"
-  ],
-  revision: {
-    title: "Week 2 Revision",
-    activities: [
-      "Review flashcards for every topic answered incorrectly.",
-      "Read Dexo's 20-second explanation for each weak topic.",
-      "Retry incorrect questions once.",
-      "Review the explanation immediately after each answer."
-    ]
-  },
-  bossFight: {
-    description:
-      "Answer questions to damage the Week 2 boss. Correct answers reduce its health. Wrong answers cost one heart.",
-    correctAnswerEffect: "Damage the boss",
-    wrongAnswerEffect: "Lose one heart",
-    unlockRequirement: "Score at least 70% to unlock Day 14."
-  },
-  questions: [
-    {
-      question: "Which lookup function can search in either direction?",
-      options: ["VLOOKUP only", "XLOOKUP", "COUNTIF", "SUM"],
-      answer: 1,
-      explanation: "XLOOKUP can return matching values from columns on either side of the lookup column."
-    },
-    {
-      question: "What does IFERROR do in a lookup formula?",
-      options: [
-        "Sorts the results",
-        "Displays an alternative result when an error occurs",
-        "Deletes missing rows",
-        "Changes the cell format"
-      ],
-      answer: 1,
-      explanation: "IFERROR lets you provide a useful alternative when a formula returns an error."
-    },
-    {
-      question: "Which PivotTable area contains the values being calculated?",
-      options: ["Rows", "Columns", "Values", "Filters"],
-      answer: 2,
-      explanation: "The Values area contains fields summarised using Sum, Count or Average."
-    },
-    {
-      question: "What does a slicer do?",
-      options: [
-        "Creates a new worksheet",
-        "Provides a visual filter",
-        "Removes duplicate records",
-        "Converts text into numbers"
-      ],
-      answer: 1,
-      explanation: "A slicer provides visible buttons for filtering connected PivotTables and charts."
-    },
-    {
-      question: "Which is a data-quality dimension?",
-      options: ["Completeness", "Decoration", "Animation", "Font size"],
-      answer: 0,
-      explanation: "Completeness measures whether required data values are present."
-    },
-    {
-      question: "What does TRIM help correct?",
-      options: [
-        "Extra spaces in text",
-        "Incorrect chart titles",
-        "Duplicate worksheets",
-        "Date calculations"
-      ],
-      answer: 0,
-      explanation: "TRIM removes unnecessary spaces from text."
-    },
-    {
-      question: "Why should the original raw dataset be preserved?",
-      options: [
-        "To make the file larger",
-        "To retain an unchanged source for checking and auditing",
-        "To prevent sorting",
-        "To avoid creating charts"
-      ],
-      answer: 1,
-      explanation: "Keeping raw data allows an analyst to verify and reproduce cleaning decisions."
-    },
-    {
-      question: "Why can 12/03/2025 be ambiguous?",
-      options: [
-        "It may mean 12 March or December 3",
-        "It is always invalid",
-        "It contains no year",
-        "It cannot be stored in Excel"
-      ],
-      answer: 0,
-      explanation: "The interpretation depends on the date convention used by the source."
-    },
-    {
-      question: "Which function converts a recognised text date into a date value?",
-      options: ["PROPER", "DATEVALUE", "LEFT", "COUNTIF"],
-      answer: 1,
-      explanation: "DATEVALUE converts a recognised date string into a spreadsheet date value."
-    },
-    {
-      question: "What does the 1.5 × IQR rule identify?",
-      options: [
-        "Potential outliers",
-        "Duplicate column names",
-        "Missing worksheet tabs",
-        "Text formatting"
-      ],
-      answer: 0,
-      explanation: "The IQR rule flags unusually low or high values for investigation."
-    },
-    {
-      question: "A city appears as 'Hyd', 'HYD' and 'Hyderabad'. What is a reliable cleaning approach?",
-      options: [
-        "Delete all three values",
-        "Use a mapping table",
-        "Convert them into dates",
-        "Change their font"
-      ],
-      answer: 1,
-      explanation: "A mapping table replaces known variants with one approved city name."
-    },
-    {
-      question: "A dashboard has twelve unrelated charts and no clear priority. What is the main problem?",
-      options: [
-        "Too much visual clutter",
-        "Too few worksheets",
-        "Incorrect database keys",
-        "Too many formulas"
-      ],
-      answer: 0,
-      explanation: "A dashboard needs visual hierarchy and only useful charts."
-    },
-    {
-      question: "Where should the most important KPI normally appear?",
-      options: [
-        "In a hidden sheet",
-        "In a prominent position near the top",
-        "Only in the notes",
-        "At the end of the workbook"
-      ],
-      answer: 1,
-      explanation: "Prominent placement helps users find important information quickly."
-    },
-    {
-      question: "Which feature is useful for displaying a small trend inside a worksheet cell?",
-      options: ["Slicer", "Sparkline", "Mapping table", "Data validation"],
-      answer: 1,
-      explanation: "A sparkline is a small chart displayed inside a cell."
-    },
-    {
-      question: "What should a dashboard notes sheet document?",
-      options: [
-        "Only colours and fonts",
-        "Data sources, refresh date and KPI definitions",
-        "Unrelated personal notes",
-        "Only chart screenshots"
-      ],
-      answer: 1,
-      explanation: "Documentation makes the dashboard easier to understand and maintain."
-    }
-  ]
+  ...lessons11to20,
 };
-
-export const projectDay14 = {
-  title: "Retail Sales Cleanup and Dashboard",
-  duration: "2–3 hours",
-  maxXP: 300,
-
-  story:
-    "Retail sales data has arrived from three stores. Each store uses inconsistent formats. Your job is to clean the data, document every correction and create a one-page dashboard for leadership.",
-
-  requirements: [
-    "Copy the original raw data into a protected worksheet.",
-    "Identify and remove confirmed duplicate records.",
-    "Standardise inconsistent text values and date formats.",
-    "Review missing values and decide whether to fill, flag or leave them.",
-    "Calculate and investigate unusual values using suitable outlier checks.",
-    "Record every cleaning action and the number of affected rows.",
-    "Create PivotTables for revenue by region, month and category.",
-    "Build a one-screen dashboard with useful slicers.",
-    "Verify dashboard totals against the cleaned dataset."
-  ],
-
-  steps: [
-    {
-      title: "Protect the raw data",
-      detail:
-        "Keep an unchanged copy of the original sales data. Create a separate worksheet for cleaning so that every correction can be checked."
-    },
-    {
-      title: "Clean the sales records",
-      detail:
-        "Review duplicates, inconsistent text, date formats, missing values and unusual prices or quantities. Investigate before deleting or changing values."
-    },
-    {
-      title: "Create a cleaning log",
-      detail:
-        "Record the issue, action taken, number of affected rows and reason for each correction."
-    },
-    {
-      title: "Build PivotTables",
-      detail:
-        "Summarise revenue by region, month and product category. Check that the summaries match the cleaned data."
-    },
-    {
-      title: "Create the dashboard",
-      detail:
-        "Arrange the most important KPIs and charts on one screen. Add slicers so managers can explore the results."
-    }
-  ],
-
-  deliverables: [
-    "Protected raw-data worksheet",
-    "Cleaned retail sales dataset",
-    "Documented cleaning log",
-    "PivotTables for region, month and category",
-    "One-page dashboard with slicers"
-  ],
-
-  stretchGoal:
-    "Calculate a data-quality score before and after cleaning. Compare the two scores and explain how the cleaning process improved data quality.",
-
-  stretchXP: 50,
-
-  rubric: [
-    { category: "Correctness", points: 30, description: "Accurate cleaning, calculations and summaries." },
-    { category: "Insight", points: 25, description: "Useful findings from retail sales data." },
-    { category: "Clarity and visuals", points: 20, description: "Clear, readable dashboard and charts." },
-    { category: "Process", points: 15, description: "Documented and reproducible cleaning process." },
-    { category: "Creativity", points: 10, description: "Thoughtful presentation and useful design." }
-  ]
-};
-
-
 
 export const bossQuiz = {
   title: "Boss Quiz: Spreadsheet Skills",
@@ -1046,4 +818,60 @@ export const projectDay7 = {
   ],
   stretchGoal: "Add a monthly budget comparison and highlight categories where spending exceeds the budget.",
   stretchXP: 50
+};
+
+export const bossQuiz13 = {
+  title: "Boss Quiz + Revision: Week 2",
+  week: 2,
+  durationMinutes: 20,
+  questionCount: 15,
+  hearts: 3,
+  passPercent: 70,
+  unlocksDay: 14,
+  maxXP: 150,
+  revisionMinutes: 15,
+  revision: ["Create flashcards for every missed topic.", "Show a 20-second Dexo recap for each weak topic.", "Retry incorrect questions once."],
+  watchOut: "Do not rush. Show an explanation immediately after each answer, not only at the end.",
+  questionMix: { singleChoice: 6, scenario: 4, spotTheBug: 2, multiSelect: 1, dragToOrder: 1, matchPairs: 1 },
+  difficulty: { easy: 7, medium: 5, hard: 3 },
+  topics: ["Lookups", "Pivot tables", "Five data-quality dimensions", "Cleaning steps", "Date handling", "IQR outliers", "Dashboard design"],
+  bossFight: "Use a themed boss with a health bar. Correct answers damage the boss; wrong answers cost one heart. Winning unlocks the Day 14 project and awards up to 150 XP."
+};
+
+export const projectDay14 = {
+  title: "Project: Retail Sales Cleanup and Dashboard",
+  week: 2,
+  studio: "Project Studio",
+  estimatedTime: "2–3 hours; can be split across sessions",
+  maxXP: 300,
+  businessBrief: "You receive retail sales data from three stores with inconsistent formats. Clean and document the data, then give leadership a one-page dashboard.",
+  checklist: [
+    "Copy the raw data to a protected sheet.",
+    "Clean duplicates, text, dates, blanks and outliers.",
+    "Log every cleaning action with row counts.",
+    "Build PivotTables for revenue by region, month and category.",
+    "Assemble a one-screen dashboard with slicers."
+  ],
+  deliverables: ["Cleaned workbook", "Cleaning log", "Dashboard sheet"],
+  rubric: { correctness: 30, insight: 25, clarityAndVisuals: 20, process: 15, creativity: 10 },
+  stretchGoal: "Add a data-quality score before and after cleaning for +50 XP.",
+  review: "The model solution unlocks after submission. Self-score using the rubric, then optionally request peer review."
+};
+
+export const bossQuiz20 = {
+  title: "Boss Quiz + Revision: Week 3",
+  week: 3,
+  durationMinutes: 20,
+  questionCount: 15,
+  hearts: 3,
+  passPercent: 70,
+  unlocksDay: 21,
+  maxXP: 150,
+  revisionMinutes: 15,
+  revision: ["Create flashcards for every missed topic.", "Show a 20-second Dexo recap for each weak topic.", "Retry incorrect questions once."],
+  watchOut: "Do not rush. Show an explanation immediately after each answer, not only at the end.",
+  questionMix: { singleChoice: 6, scenario: 4, spotTheBug: 2, multiSelect: 1, dragToOrder: 1, matchPairs: 1 },
+  difficulty: { easy: 7, medium: 5, hard: 3 },
+  topics: ["ER diagrams and keys", "SELECT and WHERE", "Aggregate functions", "GROUP BY versus HAVING", "INNER versus LEFT joins", "Anti-joins", "Subqueries"],
+  bossFight: "Use a themed boss with a health bar. Correct answers damage the boss; wrong answers cost one heart. Winning unlocks Day 21 and awards up to 150 XP."
 };
