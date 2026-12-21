@@ -418,7 +418,7 @@ export const lessons: Record<number, DailyLesson> = {
       { question: "What is a completeness issue?", options: ["A blank required field", "A colourful chart", "A sorted table", "A correct formula"], answer: 0, explanation: "A missing required value is a completeness problem." },
       { question: "What belongs in a cleaning log?", options: ["Only the analyst's name", "Actions taken and their results", "Unrelated notes", "Passwords"], answer: 1, explanation: "A cleaning log records the changes made and helps others understand the process." }
     ]
-  }
+  },
   
   11: {
     title: "Data Cleaning II: Dates, Text and Outliers",
