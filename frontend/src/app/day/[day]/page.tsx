@@ -348,7 +348,39 @@ const projectQuestions: Question[] = [
 
 const sectionNames = ["Learn", "Practice", "MCQ Test", "Reflect"];
 
-/** Independent Practice/Reflect quiz using this day's lesson quiz questions only. */
+/** Build section-specific questions directly from the current day's Learn topics. */
+function buildTopicQuestions(topics: Topic[], section: "practice" | "reflect", dayNumber: number): Question[] {
+  if (topics.length < 2) return [];
+  const midpoint = Math.ceil(topics.length / 2);
+  const pool = section === "practice" ? topics.slice(0, midpoint) : topics.slice(midpoint);
+  const selectedTopics = pool.length ? pool.slice(0, 5) : topics.slice(-5);
+  return selectedTopics.map((topic, index) => {
+    const correctText = topic.explanation.trim();
+    const distractors = topics
+      .filter((candidate) => candidate.heading !== topic.heading)
+      .map((candidate) => candidate.explanation.trim())
+      .filter((value, candidateIndex, values) => value && values.indexOf(value) === candidateIndex)
+      .slice(0, 12);
+    const start = (index * 3 + (section === "reflect" ? 2 : 0)) % Math.max(distractors.length, 1);
+    const wrongOptions = Array.from({ length: 3 }, (_, offset) => {
+      const candidate = distractors[(start + offset) % distractors.length];
+      return candidate && candidate !== correctText ? candidate : `This statement does not describe ${topic.heading}.`;
+    });
+    const options = [correctText, ...wrongOptions];
+    const answer = (index * 3 + (section === "reflect" ? 1 : 2)) % 4;
+    const shuffled = [...options];
+    const [correct] = shuffled.splice(0, 1);
+    shuffled.splice(answer, 0, correct);
+    return {
+      question: `Day ${dayNumber}: Which statement correctly explains “${topic.heading}”?`,
+      options: shuffled.map((value) => value.length > 190 ? `${value.slice(0, 187).trimEnd()}…` : value),
+      answer,
+      explanation: `${topic.heading}: ${topic.explanation}`
+    };
+  });
+}
+
+/** Independent Practice/Reflect checks use different questions from this day's Learn topics. */
 function SectionKnowledgeCheck({ title, questions }: { title: string; questions: Question[] }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -401,7 +433,7 @@ function SectionKnowledgeCheck({ title, questions }: { title: string; questions:
             {currentQuestion.options.map((option, index) => (
               <button key={`${questionIndex}-${index}`} type="button" disabled={submitted} onClick={() => setSelected(index)}
                 className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}>
-                <span>{String.fromCharCode(65 + index)}</span>{option}
+                <span>{String.fromCharCode(65 + index)}</span><strong className="quiz-option-label">{option}</strong>
                 {submitted && index === currentQuestion.answer && <Check size={17}/>}
               </button>
             ))}
@@ -448,6 +480,8 @@ export default function DayPlayer() {
       ...topic, slideTitle: slide.title, slideNumber, topicNumber
     }))
   ), [daySlides]);
+  const practiceQuestions = useMemo(() => buildTopicQuestions(allTopics, "practice", n), [allTopics]);
+  const reflectQuestions = useMemo(() => buildTopicQuestions(allTopics, "reflect", n), [allTopics]);
 
   const [section, setSection] = useState("Learn");
   const [slideIndex, setSlideIndex] = useState(0);
@@ -746,10 +780,10 @@ useEffect(() => {
             </div>}
 
             {section === "Practice" && <div className="practice-mcqs-only">
-              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={quizQuestions}/>
+              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={practiceQuestions}/>
             </div>}
 
-            {section === "MCQ Test" && <div className="quiz-card">{currentQuestion ? <><div className="quiz-top"><span>QUESTION {questionIndex + 1} OF {quizQuestions.length}</span><span className="quiz-score">Score: {score}/{quizQuestions.length} · 10 XP per correct answer</span></div><div className="quiz-progress"><div style={{width: `${((questionIndex + (submitted ? 1 : 0)) / quizQuestions.length) * 100}%`}}/></div><h2>{currentQuestion.question}</h2><div className="quiz-options">{currentQuestion.options.map((option, index) => <button key={option} type="button" disabled={submitted} onClick={() => setSelected(index)} className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}><span>{String.fromCharCode(65 + index)}</span>{option}{submitted && index === currentQuestion.answer && <Check size={17}/>}</button>)}</div>{submitted && <div className={`answer-feedback ${selected === currentQuestion.answer ? "right" : "try-again"}`}><b>{selected === currentQuestion.answer ? "Correct answer!" : "Not quite. Learn from this:"}</b><p>{currentQuestion.explanation} {selected === currentQuestion.answer ? "This correct answer is worth 10 XP." : "Use this explanation to revise the concept."}</p></div>}<div className="quiz-controls">{!submitted ? <button className="day-primary-btn" type="button" disabled={selected === null} onClick={submitAnswer}>Submit Answer <Check size={16}/></button> : <button className="day-primary-btn" type="button" onClick={nextQuestion} disabled={saving}>{saving ? "Saving..." : questionIndex === quizQuestions.length - 1 ? "Finish Quiz and save XP" : "Next Question"} <ArrowRight size={16}/></button>}</div></> : <p>Quiz questions are not available for this day.</p>}</div>}
+            {section === "MCQ Test" && <div className="quiz-card">{currentQuestion ? <><div className="quiz-top"><span>QUESTION {questionIndex + 1} OF {quizQuestions.length}</span><span className="quiz-score">Score: {score}/{quizQuestions.length} · 10 XP per correct answer</span></div><div className="quiz-progress"><div style={{width: `${((questionIndex + (submitted ? 1 : 0)) / quizQuestions.length) * 100}%`}}/></div><h2>{currentQuestion.question}</h2><div className="quiz-options">{currentQuestion.options.map((option, index) => <button key={option} type="button" disabled={submitted} onClick={() => setSelected(index)} className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}><span>{String.fromCharCode(65 + index)}</span><strong className="quiz-option-label">{option}</strong>{submitted && index === currentQuestion.answer && <Check size={17}/>}</button>)}</div>{submitted && <div className={`answer-feedback ${selected === currentQuestion.answer ? "right" : "try-again"}`}><b>{selected === currentQuestion.answer ? "Correct answer!" : "Not quite. Learn from this:"}</b><p>{currentQuestion.explanation} {selected === currentQuestion.answer ? "This correct answer is worth 10 XP." : "Use this explanation to revise the concept."}</p></div>}<div className="quiz-controls">{!submitted ? <button className="day-primary-btn" type="button" disabled={selected === null} onClick={submitAnswer}>Submit Answer <Check size={16}/></button> : <button className="day-primary-btn" type="button" onClick={nextQuestion} disabled={saving}>{saving ? "Saving..." : questionIndex === quizQuestions.length - 1 ? "Finish Quiz and save XP" : "Next Question"} <ArrowRight size={16}/></button>}</div></> : <p>Quiz questions are not available for this day.</p>}</div>}
 
             {section === "Reflect" && <>
               <div className="reflect-layout">
@@ -771,7 +805,7 @@ useEffect(() => {
                   {saveMessage && <p className="save-status">{saveMessage}</p>}
                 </div>
               </div>
-              <SectionKnowledgeCheck title="REFLECT MCQs" questions={quizQuestions}/>
+              <SectionKnowledgeCheck title="REFLECT MCQs" questions={reflectQuestions}/>
             </>}
           </section>
           <footer className="day-footer"><Link className="day-secondary-btn" href={n > 1 ? `/day/${n - 1}` : "/"}><ArrowLeft size={16}/> Previous day</Link><Link className="day-primary-btn" href={n < 90 ? `/day/${n + 1}` : "/"}>{n === 90 ? "Return home" : "Next day"} <ArrowRight size={16}/></Link></footer>
@@ -788,6 +822,13 @@ useEffect(() => {
         .section-knowledge-check{max-width:980px;margin:22px auto 0;padding:22px;border:1px solid #d7e3ef;border-radius:18px;background:#fff;box-shadow:0 10px 26px #8fa8c018}
         /* High-contrast answer states for the light Practice and Reflect MCQ panels. */
         .section-knowledge-check .quiz-option{background:#f7faff;border:1.5px solid #cbd8e8;color:#1d334b;font-size:14px;font-weight:600;line-height:1.55;min-height:54px}
+        .quiz-option-label{display:block;flex:1;min-width:0;text-align:left;color:inherit!important;-webkit-text-fill-color:currentColor!important;font-size:inherit;font-weight:inherit;line-height:1.55;white-space:normal;overflow-wrap:anywhere;opacity:1!important}
+        .section-knowledge-check .quiz-option-label{color:#1d334b!important;-webkit-text-fill-color:#1d334b!important}
+        .section-knowledge-check .quiz-option.chosen .quiz-option-label{color:#123d66!important;-webkit-text-fill-color:#123d66!important}
+        .section-knowledge-check .quiz-option.correct .quiz-option-label{color:#07552f!important;-webkit-text-fill-color:#07552f!important}
+        .section-knowledge-check .quiz-option.incorrect .quiz-option-label{color:#8e1722!important;-webkit-text-fill-color:#8e1722!important}
+        .quiz-card .quiz-option-label{color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+        .quiz-card .quiz-option.chosen .quiz-option-label,.quiz-card .quiz-option.correct .quiz-option-label,.quiz-card .quiz-option.incorrect .quiz-option-label{color:#fff!important;-webkit-text-fill-color:#fff!important}
         .section-knowledge-check .quiz-option>span{background:#e3edf8;color:#244f7a;border:1px solid #c6d8eb}
         .section-knowledge-check .quiz-option.chosen{background:#e3f1ff;border:2px solid #176fc1;color:#123d66}
         .section-knowledge-check .quiz-option.chosen>span{background:#176fc1;color:#fff;border-color:#176fc1}
