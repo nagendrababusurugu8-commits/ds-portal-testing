@@ -348,39 +348,41 @@ const projectQuestions: Question[] = [
 
 const sectionNames = ["Learn", "Practice", "MCQ Test", "Reflect"];
 
-/** Build section-specific questions directly from the current day's Learn topics. */
+/** Create short, topic-specific MCQs. Practice and Reflect use separate topic groups and question styles. */
 function buildTopicQuestions(topics: Topic[], section: "practice" | "reflect", dayNumber: number): Question[] {
-  if (topics.length < 2) return [];
-  const midpoint = Math.ceil(topics.length / 2);
-  const pool = section === "practice" ? topics.slice(0, midpoint) : topics.slice(midpoint);
-  const selectedTopics = pool.length ? pool.slice(0, 5) : topics.slice(-5);
+  if (topics.length < 4) return [];
+  const pool = topics.filter((_, index) => section === "practice" ? index % 2 === 0 : index % 2 === 1);
+  const selectedTopics = pool.slice(0, 5);
+  if (!selectedTopics.length) return [];
+
   return selectedTopics.map((topic, index) => {
-    const correctText = topic.explanation.trim();
-    const distractors = topics
+    const otherHeadings = topics
       .filter((candidate) => candidate.heading !== topic.heading)
-      .map((candidate) => candidate.explanation.trim())
-      .filter((value, candidateIndex, values) => value && values.indexOf(value) === candidateIndex)
-      .slice(0, 12);
-    const start = (index * 3 + (section === "reflect" ? 2 : 0)) % Math.max(distractors.length, 1);
-    const wrongOptions = Array.from({ length: 3 }, (_, offset) => {
-      const candidate = distractors[(start + offset) % distractors.length];
-      return candidate && candidate !== correctText ? candidate : `This statement does not describe ${topic.heading}.`;
-    });
-    const options = [correctText, ...wrongOptions];
-    const answer = (index * 3 + (section === "reflect" ? 1 : 2)) % 4;
+      .map((candidate) => candidate.heading);
+    const start = (index * 3 + (section === "reflect" ? 1 : 0)) % otherHeadings.length;
+    const wrong = Array.from({ length: 3 }, (_, offset) => otherHeadings[(start + offset) % otherHeadings.length]);
+    const options = [topic.heading, ...wrong];
+    const answer = (index + (section === "practice" ? 1 : 3)) % 4;
     const shuffled = [...options];
     const [correct] = shuffled.splice(0, 1);
     shuffled.splice(answer, 0, correct);
+
+    const example = topic.example.trim();
+    const explanation = topic.explanation.trim();
+    const firstSentence = explanation.split(/(?<=[.!?])\s+/)[0] || explanation;
+    const question = section === "practice"
+      ? `Day ${dayNumber} Practice: The lesson gives this example — “${example}” Which topic does it demonstrate?`
+      : `Day ${dayNumber} Reflect: You are explaining this idea to a business manager — “${firstSentence}” Which lesson topic are you reflecting on?`;
+
     return {
-      question: `Day ${dayNumber}: Which statement correctly explains “${topic.heading}”?`,
-      options: shuffled.map((value) => value.length > 190 ? `${value.slice(0, 187).trimEnd()}…` : value),
+      question,
+      options: shuffled,
       answer,
-      explanation: `${topic.heading}: ${topic.explanation}`
+      explanation: `${topic.heading}: ${explanation} Example: ${example}`
     };
   });
 }
 
-/** Independent Practice/Reflect checks use different questions from this day's Learn topics. */
 function SectionKnowledgeCheck({ title, questions }: { title: string; questions: Question[] }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -914,6 +916,13 @@ useEffect(() => {
         .full-topic-card,.topic-list-view,.topic-empty-state{border-color:#d7e3ef;background:#fff;box-shadow:0 10px 28px #8fa8c022}.topic-eyebrow,.topic-section-label{color:#3478b7}.topic-list-intro h2,.topic-empty-state h2,.topic-group-heading h3{color:#24364b}.topic-list-intro p,.topic-empty-state p,.topic-list-footer>span{color:#61778f}.topic-count,.topic-position{background:#e7f1fb;color:#3478b7;border-color:#d2e2f1}.topic-group-heading>span{color:#3478b7}.topic-list-card{border-color:#d7e3ef;background:#f7faff;color:#344a62}.topic-list-card:hover{border-color:#91b8df;background:#edf5fd;box-shadow:0 8px 18px #8fa8c022}.topic-list-number{background:#e3effb;color:#3478b7}.topic-list-copy b{color:#24364b}.topic-list-copy small{color:#61778f}.topic-open{color:#3478b7}.topic-list-footer,.topic-navigation{border-color:#dce6ef}
         .full-topic-heading{border-color:#dce6ef}.full-topic-heading h1{color:#24364b}.full-topic-heading p{color:#61778f}.full-topic-section{border-color:#dce6ef}.full-topic-section h2{color:#24364b}.full-topic-section>p{color:#4f657d}.topic-reading-section{border-color:#dce6ef}.topic-reading-section h2{color:#3478b7}.full-topic-reading p{color:#40566e}.example-section{border-color:#d4e2ef;background:#edf5fc}.example-section h2{color:#24364b}.example-section>p{color:#50677f}.learning-diagram .diagram-box{border-color:#d5e2ef;background:#f4f8fd}.diagram-box span{color:#3478b7}.diagram-box b{color:#24364b}.diagram-box p{color:#5e7288}.diagram-result{border-color:#b9d1eb;background:#e8f2fc}.diagram-arrow{color:#3478b7}.topic-empty-icon{background:#e4effb;color:#3478b7}
         @media(max-width:760px){.day-shell .sidebar{background:#e8f0fa;border-top:1px solid #d5e1ef}}
+
+        /* MCQ Test: unselected answers sit on a light background, so their words must be dark and visible. */
+        .quiz-card .quiz-option:not(.chosen):not(.correct):not(.incorrect) .quiz-option-label{color:#24364b!important;-webkit-text-fill-color:#24364b!important;opacity:1!important}
+        .quiz-card .quiz-option:not(.chosen):not(.correct):not(.incorrect){background:#f7faff!important;color:#24364b!important}
+        .quiz-card .quiz-option.chosen .quiz-option-label{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+        .quiz-card .quiz-option.correct .quiz-option-label{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+        .quiz-card .quiz-option.incorrect .quiz-option-label{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
       `}
 </style>
     </div>
