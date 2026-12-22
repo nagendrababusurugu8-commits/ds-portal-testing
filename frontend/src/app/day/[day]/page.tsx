@@ -393,14 +393,23 @@ export default function DayPlayer() {
   const [submitted, setSubmitted] = useState(false);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
-  const [answered, setAnswered] = useState(false);
+const [answers, setAnswers] = useState<number[]>([]);
+const [answered, setAnswered] = useState(false);
 
-  useEffect(() => {
-    setSelectedTopicIndex(null);
-    setSlideIndex(0);
-    setSection("Learn");
-  }, [n]);
+useEffect(() => {
+  // Reset Learn section
+  setSelectedTopicIndex(null);
+  setSlideIndex(0);
+  setSection("Learn");
+
+  // Reset MCQ section
+  setSelected(null);
+  setSubmitted(false);
+  setQuestionIndex(0);
+  setScore(0);
+  setAnswers([]);
+  setAnswered(false);
+}, [n]);
 
   useEffect(() => {
     let active = true;
