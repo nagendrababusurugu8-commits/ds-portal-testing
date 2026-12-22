@@ -353,6 +353,233 @@ const lessons11to20: Record<number, DailyLesson> = {
 };
 
 export const lessons: Record<number, DailyLesson> = {
+
+  1: {
+    title: "What is Data Analysis?",
+    introduction: "Zenvo Mart's sales are falling, and the manager wants to know why. Data analysis helps turn raw facts into useful information, insights and decisions.",
+    slides: [
+      slide("Understand data, information and insight", [
+        { heading: "What is data?", explanation: "Data is a collection of raw facts, values or observations. By itself, it may not explain what is happening.", example: "Daily sales values such as 1200, 1500 and 900 are raw data." },
+        { heading: "What is information?", explanation: "Information is data organised or summarised so that it becomes easier to understand.", example: "The three daily sales values show total sales of 3600." },
+        { heading: "What is an insight?", explanation: "An insight is a meaningful finding that helps explain a situation or suggests an action.", example: "Sales are lowest on Monday, so the store should investigate Monday footfall and promotions." }
+      ]),
+      slide("Why businesses analyse data", [
+        { heading: "Understand performance", explanation: "Businesses measure results to understand whether goals are being achieved.", example: "Compare this month's revenue with last month's revenue." },
+        { heading: "Find problems and opportunities", explanation: "Analysis can reveal unusual changes, customer needs and areas that need attention.", example: "A sudden increase in product returns may indicate a quality issue." },
+        { heading: "Make evidence-based decisions", explanation: "Good decisions use reliable evidence instead of relying only on assumptions.", example: "Increase stock for products with consistently strong demand." }
+      ]),
+      slide("The six-step analysis cycle", [
+        { heading: "Ask and collect", explanation: "Start with a clear business question, then collect relevant data from suitable sources.", example: "Ask why sales fell and collect order, product and store data." },
+        { heading: "Clean and analyse", explanation: "Fix data-quality problems and use calculations or comparisons to find patterns.", example: "Correct missing dates and compare sales by month and region." },
+        { heading: "Visualise and decide", explanation: "Communicate findings clearly and recommend an action based on the evidence.", example: "Show a regional sales chart and recommend checking the weakest region." }
+      ]),
+      slide("Four types of analytics", [
+        { heading: "Descriptive analytics", explanation: "Descriptive analytics explains what happened by summarising historical data.", example: "Total sales last month were ₹12 lakh." },
+        { heading: "Diagnostic analytics", explanation: "Diagnostic analytics investigates why something happened by comparing factors and patterns.", example: "Sales fell because two high-volume stores had stock shortages." },
+        { heading: "Predictive and prescriptive analytics", explanation: "Predictive analytics estimates what may happen; prescriptive analytics suggests what action to take.", example: "Forecast next month's demand and recommend an inventory level." }
+      ]),
+      slide("Meet the data analyst toolkit", [
+        { heading: "Excel and spreadsheets", explanation: "Spreadsheets help organise, clean, calculate and summarise data.", example: "Use SUM, IF and PivotTables to analyse store sales." },
+        { heading: "SQL and databases", explanation: "SQL retrieves and summarises data stored in relational databases.", example: "Select all orders from Hyderabad with a value above ₹5000." },
+        { heading: "Python and BI tools", explanation: "Python supports repeatable data preparation and analysis; BI tools build interactive reports and dashboards.", example: "Use Python to clean a large file and Power BI to present monthly trends." }
+      ]),
+      slide("Ask a strong business question", [
+        { heading: "Be specific", explanation: "A useful question identifies the measure, group and time period that need investigation.", example: "Which product category had the largest revenue decline in October?" },
+        { heading: "Identify the required data", explanation: "List the fields and sources needed to answer the question before collecting data.", example: "You may need order date, category, quantity, price and discount." },
+        { heading: "Define the decision", explanation: "Know what decision the analysis should support so the work stays focused.", example: "The result may help decide which category needs a promotion." }
+      ])
+    ],
+    practice: ["Classify five examples as data, information or insight.", "Write one descriptive and one diagnostic question about store sales.", "Match Excel, SQL, Python and Power BI to suitable analyst tasks."],
+    task: "Create a one-page analysis brief for Zenvo Mart. State one business problem, write three questions, list the data fields needed, and describe one possible insight and business decision.",
+    reflection: "How is an insight different from a number? Which step of the analysis cycle would you find most challenging?",
+    quiz: [
+      { question: "Which statement is an example of raw data?", options: ["Sales were lower on Monday", "1200, 1500 and 900", "The store needs a promotion", "Monday sales declined because of low footfall"], answer: 1, explanation: "Individual sales values are raw facts before interpretation." },
+      { question: "Which analytics type explains why something happened?", options: ["Descriptive", "Diagnostic", "Predictive", "Prescriptive"], answer: 1, explanation: "Diagnostic analytics investigates causes behind an observed result." },
+      { question: "What should an analyst do first?", options: ["Build a dashboard", "Choose chart colours", "Define the business question", "Delete unusual values"], answer: 2, explanation: "A clear question guides data collection and analysis." },
+      { question: "Which tool is mainly used to query relational databases?", options: ["SQL", "PowerPoint", "Paint", "Word"], answer: 0, explanation: "SQL is used to retrieve and work with relational database data." },
+      { question: "What is an insight?", options: ["Any random number", "A meaningful finding that supports action", "A blank cell", "A file name"], answer: 1, explanation: "An insight interprets evidence in a way that helps a decision." }
+    ]
+  },
+  6: {
+    title: "Week 1 Boss Quiz: Spreadsheet Foundations",
+    introduction: "You have learned spreadsheet structure, formulas, sorting, filtering and charts. Now use those skills to solve practical business questions for Zenvo Mart.",
+    slides: [
+      slide("Review spreadsheet structure", [
+        { heading: "Rows, columns and cells", explanation: "A row represents a record, a column represents a field, and a cell stores one value.", example: "A sales row contains one order; the Revenue column stores its value." },
+        { heading: "Data types", explanation: "Text, numbers, dates and Boolean values must be stored consistently for correct analysis.", example: "Store Order Date as a real date and Quantity as a number." },
+        { heading: "Tidy data", explanation: "Keep one variable per column, one record per row and one value per cell.", example: "Keep City and State in separate columns." }
+      ]),
+      slide("Review formulas and functions", [
+        { heading: "Basic calculations", explanation: "Use operators and cell references to calculate values rather than typing results manually.", example: "=B2*C2 calculates quantity multiplied by unit price." },
+        { heading: "Common functions", explanation: "SUM, AVERAGE, MIN, MAX, COUNT and COUNTA summarise data.", example: "=SUM(D2:D100) calculates total revenue." },
+        { heading: "Logical and conditional functions", explanation: "IF applies a rule; COUNTIF and SUMIF calculate values that meet a condition.", example: '=IF(D2>5000,"High","Normal")' }
+      ]),
+      slide("Review data exploration", [
+        { heading: "Sort", explanation: "Sorting changes the order of records without removing them.", example: "Sort revenue from largest to smallest." },
+        { heading: "Filter", explanation: "Filtering displays records that meet selected conditions.", example: "Show only orders from the South region." },
+        { heading: "Conditional formatting", explanation: "Conditional formatting highlights values based on rules.", example: "Highlight overdue orders in red." }
+      ]),
+      slide("Review charts and communication", [
+        { heading: "Choose the right chart", explanation: "Use a chart that matches the comparison or pattern you want to communicate.", example: "Use a line chart for monthly revenue trends." },
+        { heading: "Label clearly", explanation: "Titles, axis labels and units help people understand a chart correctly.", example: "Title a chart 'Monthly Revenue (₹)'." },
+        { heading: "Explain the finding", explanation: "A chart should support a short explanation of what changed and why it matters.", example: "Revenue increased in March, mainly due to higher order volume." }
+      ])
+    ],
+    practice: ["Complete five formula questions using SUM, AVERAGE and IF.", "Sort and filter a sample sales table without deleting records.", "Choose suitable charts for category comparison and monthly trends."],
+    task: "Complete a Week 1 revision workbook containing a tidy sales table, five formulas, two filters, one conditional-formatting rule, and two charts. Write three findings from the results.",
+    reflection: "Which spreadsheet skill do you now use confidently? Which topic needs another practice session?",
+    quiz: [
+      { question: "What does one row usually represent in a tidy dataset?", options: ["One record", "One workbook", "One chart", "One formula"], answer: 0, explanation: "Each row should represent one observation or record." },
+      { question: "Which reference remains fixed when copied?", options: ["A1", "$A$1", "A1:B2", "A:A"], answer: 1, explanation: "Dollar signs lock both the column and row." },
+      { question: "Which function adds values meeting one condition?", options: ["SUMIF", "MAX", "COUNTA", "LEFT"], answer: 0, explanation: "SUMIF adds values that satisfy a specified criterion." },
+      { question: "Which chart is best for a monthly trend?", options: ["Line chart", "Pie chart", "Histogram", "Doughnut chart"], answer: 0, explanation: "A line chart makes changes over time easy to see." },
+      { question: "What should you do before deleting repeated records?", options: ["Delete all repeated values", "Check whether they are true duplicates", "Remove the headers", "Change every ID"], answer: 1, explanation: "Repeated values may be valid records, so investigate first." }
+    ]
+  },
+  7: {
+    title: "Project: Personal Finance Tracker",
+    introduction: "Apply your spreadsheet skills to a practical project. Build a personal finance tracker that summarises expenses and helps explain spending patterns.",
+    slides: [
+      slide("Plan the finance dataset", [
+        { heading: "Define the purpose", explanation: "Decide what the tracker should help you understand before creating columns or charts.", example: "Understand monthly spending and identify the largest expense category." },
+        { heading: "Choose useful fields", explanation: "Each column should capture one useful detail about an expense.", example: "Date, Category, Description, Payment Method and Amount." },
+        { heading: "Use safe sample data", explanation: "You can use fictional values instead of sharing private financial information.", example: "Create sample grocery, travel and utility expenses." }
+      ]),
+      slide("Prepare and clean the records", [
+        { heading: "Consistent dates", explanation: "Store dates as real date values using one consistent interpretation.", example: "Use a consistent day-month-year date format." },
+        { heading: "Consistent categories", explanation: "Use standard category names so summaries do not split the same expense into multiple labels.", example: "Use 'Transport' consistently instead of Transport, Travel and transport." },
+        { heading: "Check amounts", explanation: "Amounts should be numeric and use the same currency unit.", example: "Store 450 as a number and format it as ₹450." }
+      ]),
+      slide("Summarise and visualise", [
+        { heading: "Category summary", explanation: "Group expenses by category and calculate the total for each group.", example: "Calculate total spending on Food, Travel and Utilities." },
+        { heading: "Monthly summary", explanation: "Group expenses by month to understand how spending changes over time.", example: "Compare January spending with February spending." },
+        { heading: "Choose useful charts", explanation: "Use charts to communicate the most important comparisons and trends.", example: "Use a bar chart for category totals and a line chart for monthly totals." }
+      ]),
+      slide("Present an insight", [
+        { heading: "KPI cards", explanation: "Display a few important measures prominently so the reader can scan the dashboard quickly.", example: "Total Spend, Average Monthly Spend and Largest Category." },
+        { heading: "Write evidence-based findings", explanation: "State what the data shows and support the statement with a value or comparison.", example: "Food accounts for 32% of recorded expenses." },
+        { heading: "Recommend an action", explanation: "A useful project ends with a realistic action linked to the evidence.", example: "Review subscription expenses if they have increased for three months." }
+      ])
+    ],
+    practice: ["Create a sample expense table with at least 20 records.", "Use SUMIF to calculate spending by category.", "Create a monthly summary and choose a suitable chart."],
+    task: "Build a personal finance tracker with at least 90 sample expense records. Include Date, Category, Description, Payment Method and Amount. Clean the data, create category and monthly summaries, add at least three charts and KPI cards, and write five lines of insight.",
+    reflection: "Which category accounts for the largest share of spending? What data-quality check was most important?",
+    quiz: [
+      { question: "Why should each expense have one row?", options: ["To keep one record per row", "To make the file colourful", "To avoid using dates", "To combine all expenses"], answer: 0, explanation: "One record per row makes filtering and summarising reliable." },
+      { question: "Which function can total expenses for one category?", options: ["SUMIF", "LEFT", "PROPER", "COUNTBLANK"], answer: 0, explanation: "SUMIF adds values that meet a category condition." },
+      { question: "Which chart is useful for monthly spending trends?", options: ["Line chart", "Scatter chart only", "Radar chart", "Pictograph"], answer: 0, explanation: "A line chart shows how a measure changes over time." },
+      { question: "What should you do with inconsistent category labels?", options: ["Standardise them", "Keep every spelling variation", "Delete all categories", "Convert them to dates"], answer: 0, explanation: "Standard labels prevent the same category being split across summaries." },
+      { question: "What makes a project insight useful?", options: ["It links evidence to a practical action", "It repeats the title", "It hides the values", "It contains unrelated opinions"], answer: 0, explanation: "A useful insight is supported by data and helps guide a decision." }
+    ]
+  },
+  13: {
+    title: "Week 2 Boss Quiz: Data Quality and Dashboards",
+    introduction: "Review lookup functions, PivotTables, data cleaning and dashboard design. Use the evidence in each question to choose the most reliable solution.",
+    slides: [
+      slide("Review lookup functions", [
+        { heading: "Lookup purpose", explanation: "Lookup functions retrieve a related value using a matching key.", example: "Find a product name using its Product_ID." },
+        { heading: "Exact match", explanation: "Use exact matching when IDs or labels must match precisely.", example: "Look up customer C104 and return the customer name." },
+        { heading: "Unmatched records", explanation: "A missing match should be investigated rather than replaced with an invented value.", example: "Check whether Product_ID P900 exists in the product master." }
+      ]),
+      slide("Review PivotTables", [
+        { heading: "Rows and columns", explanation: "Rows and Columns organise categories in a summary.", example: "Put Region in Rows and Month in Columns." },
+        { heading: "Values", explanation: "Values contains the measure to summarise using Sum, Count or another aggregation.", example: "Put Revenue in Values and select Sum." },
+        { heading: "Filters and slicers", explanation: "Filters and slicers let users focus a summary on selected categories.", example: "Use a Region slicer to focus on Hyderabad." }
+      ]),
+      slide("Review data quality", [
+        { heading: "Completeness and validity", explanation: "Completeness checks required values are present; validity checks values follow allowed rules.", example: "A missing Order_ID is a completeness issue; an invalid date is a validity issue." },
+        { heading: "Consistency and uniqueness", explanation: "Consistency checks whether values use the same rules; uniqueness checks for unintended duplicate records.", example: "Standardise city names and investigate repeated order IDs." },
+        { heading: "Accuracy", explanation: "Accuracy checks whether values correctly represent the real-world record.", example: "Compare an unusually high order amount with the source invoice." }
+      ]),
+      slide("Review dashboard design", [
+        { heading: "Audience and purpose", explanation: "Choose KPIs and visuals based on the questions the dashboard audience needs to answer.", example: "A store manager may need revenue, orders and returns by store." },
+        { heading: "Visual hierarchy", explanation: "Place the most important measures prominently and group related charts together.", example: "Put revenue and order KPIs above the monthly trend." },
+        { heading: "Avoid misleading visuals", explanation: "Use clear labels, appropriate scales and relevant chart types.", example: "Start a bar chart at zero when comparing magnitudes." }
+      ])
+    ],
+    practice: ["Complete lookup exercises with exact matches and unmatched IDs.", "Build a PivotTable showing revenue by region and month.", "Audit a sample dataset for completeness, validity, consistency, uniqueness and accuracy."],
+    task: "Complete a Week 2 revision workbook. Demonstrate a lookup, a PivotTable, a cleaning log with at least five checks, and a one-screen dashboard with three KPIs and two charts.",
+    reflection: "Which data-quality dimension is easiest to overlook? What makes a dashboard useful rather than decorative?",
+    quiz: [
+      { question: "What should be used as a lookup key when available?", options: ["A stable unique ID", "A chart colour", "A random row position", "A blank cell"], answer: 0, explanation: "A stable unique ID is less likely to change than a descriptive label." },
+      { question: "Where should a numeric revenue field go in a PivotTable when you want a total?", options: ["Values", "Report title", "Worksheet tab", "Slicer caption"], answer: 0, explanation: "Place Revenue in Values and summarise it by Sum." },
+      { question: "A required customer email is blank. Which quality dimension is affected?", options: ["Completeness", "Uniqueness", "Consistency", "Timeliness"], answer: 0, explanation: "A missing required field is a completeness issue." },
+      { question: "Why investigate an outlier before removing it?", options: ["It may be a genuine unusual event", "Every outlier is always wrong", "Outliers are always duplicates", "It makes charts colourful"], answer: 0, explanation: "An unusual value may be valid and important to the business." },
+      { question: "What is a slicer used for?", options: ["Interactive filtering", "Deleting rows", "Changing formulas to text", "Creating database keys"], answer: 0, explanation: "Slicers provide visible controls for filtering connected PivotTables or charts." }
+    ]
+  },
+  14: {
+    title: "Project: Retail Sales Cleanup and Dashboard",
+    introduction: "Three retail stores have submitted sales files with inconsistent dates, labels and unusual values. Clean the records, document your work and build a dashboard for leadership.",
+    slides: [
+      slide("Understand the business brief", [
+        { heading: "Define the questions", explanation: "Decide which business questions the dashboard must answer before cleaning or charting.", example: "Which region and product category generated the most revenue?" },
+        { heading: "Protect the raw data", explanation: "Keep an unchanged copy of the source data so every correction can be traced.", example: "Copy the original sheet to a tab named Raw_Data." },
+        { heading: "Identify required fields", explanation: "Check that the dataset contains the fields needed for analysis.", example: "Order_ID, Order_Date, Store, Region, Category, Quantity and Revenue." }
+      ]),
+      slide("Clean and document", [
+        { heading: "Investigate duplicates", explanation: "Check whether repeated rows are true duplicate transactions before removing anything.", example: "Compare Order_ID, date, product and quantity." },
+        { heading: "Standardise text and dates", explanation: "Make labels and date values consistent so groups and time-based analysis work correctly.", example: "Map 'Hyd' and 'HYD' to 'Hyderabad' after checking the source." },
+        { heading: "Review missing values and outliers", explanation: "Flag unusual or missing values, investigate them and record the decision.", example: "Verify an unusually high revenue value against the source invoice." }
+      ]),
+      slide("Build the retail summaries", [
+        { heading: "Revenue by region", explanation: "Summarise revenue by region to compare store performance.", example: "Create a PivotTable with Region in Rows and Revenue in Values." },
+        { heading: "Revenue by month", explanation: "Group dates by month to reveal trends and seasonal patterns.", example: "Compare January, February and March revenue." },
+        { heading: "Revenue by category", explanation: "Compare product categories to understand which groups contribute most.", example: "Rank Electronics, Grocery and Home categories by revenue." }
+      ]),
+      slide("Present and review", [
+        { heading: "Dashboard layout", explanation: "Arrange KPI cards and charts so the most important information is easy to scan.", example: "Show total revenue, order count and average order value at the top." },
+        { heading: "Add slicers", explanation: "Slicers allow leadership to filter connected pivot visuals by region, store or category.", example: "Select one store to review its performance." },
+        { heading: "Write recommendations", explanation: "Summarise the most important findings and recommend actions supported by the data.", example: "Investigate a region with falling revenue and high returns." }
+      ])
+    ],
+    practice: ["Create a cleaning log with action, reason and affected row count.", "Build three PivotTables for region, month and category.", "Sketch a dashboard layout with KPI cards, charts and slicers."],
+    task: "Use a retail sales dataset from three stores. Preserve the raw data, clean duplicates, dates, text, blanks and outliers, record each action, build PivotTables for revenue by region, month and category, and create a one-screen dashboard with slicers and a short insight note.",
+    reflection: "Which cleaning decision required the most investigation? Which dashboard finding would matter most to leadership?",
+    quiz: [
+      { question: "Why should raw data be preserved?", options: ["To keep an unchanged source for traceability", "To make the workbook larger", "To avoid documenting changes", "To prevent analysis"], answer: 0, explanation: "An unchanged source allows analysts to trace and review cleaning decisions." },
+      { question: "What should happen before deleting a duplicate row?", options: ["Verify it is a true duplicate", "Delete every repeated value", "Remove the column heading", "Change the date format"], answer: 0, explanation: "Repeated values may represent valid separate transactions." },
+      { question: "Which summary compares revenue by region?", options: ["PivotTable grouped by Region", "A list of file names", "A text box", "A blank worksheet"], answer: 0, explanation: "Grouping by Region and summing Revenue provides the comparison." },
+      { question: "What is the purpose of a cleaning log?", options: ["Record actions and reasons", "Store passwords", "Replace the raw data", "Choose chart colours"], answer: 0, explanation: "A cleaning log makes data preparation transparent and repeatable." },
+      { question: "What should a final recommendation be based on?", options: ["Evidence from the analysis", "A random guess", "The dashboard background", "An unrelated opinion"], answer: 0, explanation: "Recommendations should connect directly to findings in the data." }
+    ]
+  },
+  20: {
+    title: "Week 3 Boss Quiz: SQL and Database Revision",
+    introduction: "You have learned database structure, SQL filtering, aggregate functions, grouping and joins. Review the skills needed to answer business questions with relational data.",
+    slides: [
+      slide("Review database foundations", [
+        { heading: "Tables and records", explanation: "A relational database stores structured information in tables made of rows and columns.", example: "An Orders table stores one order per row." },
+        { heading: "Primary and foreign keys", explanation: "A primary key uniquely identifies a row. A foreign key references a related row in another table.", example: "Orders.customer_id references Customers.customer_id." },
+        { heading: "Relationships", explanation: "Relationships connect records across tables and reduce unnecessary repetition.", example: "One customer can have many orders." }
+      ]),
+      slide("Review SELECT and WHERE", [
+        { heading: "Select columns", explanation: "SELECT chooses the columns returned by a query, and FROM identifies the source table.", example: "SELECT order_id, total_amount FROM orders;" },
+        { heading: "Filter rows", explanation: "WHERE keeps only rows that meet a condition.", example: "WHERE total_amount > 5000" },
+        { heading: "Sort and limit", explanation: "ORDER BY sorts query results, while LIMIT restricts the number of returned rows.", example: "ORDER BY total_amount DESC LIMIT 10;" }
+      ]),
+      slide("Review aggregation and grouping", [
+        { heading: "Aggregate functions", explanation: "COUNT, SUM, AVG, MIN and MAX summarise values across rows.", example: "SELECT SUM(total_amount) FROM orders;" },
+        { heading: "GROUP BY", explanation: "GROUP BY creates a separate summary for each distinct group.", example: "GROUP BY customer_id" },
+        { heading: "HAVING", explanation: "HAVING filters grouped results after aggregate calculations.", example: "HAVING SUM(total_amount) > 10000" }
+      ]),
+      slide("Review joins and subqueries", [
+        { heading: "INNER JOIN", explanation: "INNER JOIN returns rows with matching values in both joined tables.", example: "Join orders to customers using customer_id." },
+        { heading: "LEFT JOIN", explanation: "LEFT JOIN keeps every row from the left table and adds matching right-table values when available.", example: "List all customers, including customers with no orders." },
+        { heading: "Subqueries", explanation: "A subquery is a query nested inside another query and can provide a value or set used by the outer query.", example: "Find products priced above the average product price." }
+      ])
+    ],
+    practice: ["Write SELECT queries with WHERE, IN, BETWEEN and ORDER BY.", "Calculate totals and averages using aggregate functions.", "Compare INNER JOIN and LEFT JOIN results using sample customer and order tables."],
+    task: "Complete a SQL revision workbook with at least 12 queries: three SELECT/WHERE queries, three aggregate queries, two GROUP BY/HAVING queries, two JOIN queries and two subqueries. Explain the business question answered by each query.",
+    reflection: "Which SQL clause is easiest to confuse with another? How would you verify that a JOIN has not created unintended duplicate rows?",
+    quiz: [
+      { question: "What does a primary key do?", options: ["Uniquely identifies a row", "Stores a chart", "Sorts every query", "Repeats a customer name"], answer: 0, explanation: "A primary key uniquely identifies each record in a table." },
+      { question: "Which clause filters individual rows?", options: ["WHERE", "HAVING", "ORDER BY", "GROUP BY"], answer: 0, explanation: "WHERE filters rows before grouping and aggregation." },
+      { question: "Which clause filters grouped results?", options: ["HAVING", "FROM", "SELECT", "LIMIT"], answer: 0, explanation: "HAVING applies conditions to groups, often using aggregate functions." },
+      { question: "What does a LEFT JOIN preserve?", options: ["All rows from the left table", "Only matching rows from both tables", "Only rows from the right table", "No rows with NULL values"], answer: 0, explanation: "A LEFT JOIN keeps every left-table row and attaches matches where available." },
+      { question: "What is a subquery?", options: ["A query inside another query", "A chart inside a table", "A duplicate database", "A column heading"], answer: 0, explanation: "A subquery is nested within another SQL statement." }
+    ]
+  },
 2: {
     title: "Data Types and Spreadsheet Anatomy",
     introduction:
