@@ -1,11 +1,10 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-async function ensureXpColumns() {
+async function ensureProgressColumns() {
   await pool.query(`
     ALTER TABLE dataquest.dq_day_progress
     ADD COLUMN IF NOT EXISTS practice_xp_earned INTEGER NOT NULL DEFAULT 0;
@@ -15,8 +14,37 @@ async function ensureXpColumns() {
 
     ALTER TABLE dataquest.dq_day_progress
     ADD COLUMN IF NOT EXISTS quiz_completed BOOLEAN NOT NULL DEFAULT FALSE;
+
+    ALTER TABLE dataquest.dq_day_progress
+    ADD COLUMN IF NOT EXISTS learn_completed BOOLEAN NOT NULL DEFAULT FALSE;
+
+    ALTER TABLE dataquest.dq_day_progress
+    ADD COLUMN IF NOT EXISTS practice_completed BOOLEAN NOT NULL DEFAULT FALSE;
+
+    ALTER TABLE dataquest.dq_day_progress
+    ADD COLUMN IF NOT EXISTS reflect_completed BOOLEAN NOT NULL DEFAULT FALSE;
+
+    ALTER TABLE dataquest.dq_day_progress
+    ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
   `);
 }
+
+const progressSelect = `
+  SELECT
+    day_number AS day,
+    status,
+    task_response,
+    xp_earned,
+    practice_xp_earned,
+    quiz_xp_earned,
+    quiz_completed,
+    learn_completed,
+    practice_completed,
+    reflect_completed,
+    completed_at,
+    updated_at
+  FROM dataquest.dq_day_progress
+`;
 
 export async function GET() {
   const user = await currentUser();
@@ -24,35 +52,29 @@ export async function GET() {
   if (user?.role !== "student") {
     return NextResponse.json(
       { error: "Student sign-in required." },
-      { status: 401 }
+      { status: 401, headers: { "Cache-Control": "no-store" } }
     );
   }
 
   try {
-    await ensureXpColumns();
+    await ensureProgressColumns();
 
     const result = await pool.query(
-      `SELECT
-        day_number AS day,
-        status,
-        task_response,
-        xp_earned,
-        practice_xp_earned,
-        quiz_xp_earned,
-        quiz_completed,
-        updated_at
-       FROM dataquest.dq_day_progress
+      `${progressSelect}
        WHERE learner_id = $1
        ORDER BY day_number`,
       [user.id]
     );
 
-    return NextResponse.json({ progress: result.rows });
+    return NextResponse.json(
+      { progress: result.rows },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("Progress read failed", error);
     return NextResponse.json(
       { error: "Could not load progress." },
-      { status: 503 }
+      { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
 }
@@ -63,7 +85,7 @@ export async function POST(request: NextRequest) {
   if (user?.role !== "student") {
     return NextResponse.json(
       { error: "Student sign-in required." },
-      { status: 401 }
+      { status: 401, headers: { "Cache-Control": "no-store" } }
     );
   }
 
@@ -90,7 +112,7 @@ export async function POST(request: NextRequest) {
   const client = await pool.connect();
 
   try {
-    await ensureXpColumns();
+    await ensureProgressColumns();
     await client.query("BEGIN");
 
     await client.query(
@@ -101,10 +123,49 @@ export async function POST(request: NextRequest) {
       [user.id, day]
     );
 
-    if (body.action === "practice") {
+    const cooldown = await client.query(
+      `SELECT completed_at > now() - interval '1 hour' AS active
+       FROM dataquest.dq_day_progress
+       WHERE learner_id = $1 AND day_number = $2
+       FOR UPDATE`,
+      [user.id, day]
+    );
+
+    if (cooldown.rows[0]?.active) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { error: "This day is locked for one hour after completion. Please return when the timer ends." },
+        { status: 423, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (body.action === "section") {
+      const section = String(body.section ?? "");
+      const allowedColumns: Record<string, string> = {
+        learn: "learn_completed",
+        practice: "practice_completed"
+      };
+      const column = allowedColumns[section];
+
+      if (!column) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Invalid section." },
+          { status: 400 }
+        );
+      }
+
+      await client.query(
+        `UPDATE dataquest.dq_day_progress
+         SET ${column} = TRUE, updated_at = now()
+         WHERE learner_id = $1 AND day_number = $2`,
+        [user.id, day]
+      );
+    } else if (body.action === "practice") {
       await client.query(
         `UPDATE dataquest.dq_day_progress
          SET practice_xp_earned = 50,
+             practice_completed = TRUE,
              xp_earned = LEAST(100, practice_xp_earned + quiz_xp_earned + 50),
              updated_at = now()
          WHERE learner_id = $1
@@ -134,6 +195,8 @@ export async function POST(request: NextRequest) {
         `UPDATE dataquest.dq_day_progress
          SET status = 'completed',
              task_response = $3,
+             reflect_completed = TRUE,
+             completed_at = now(),
              updated_at = now()
          WHERE learner_id = $1 AND day_number = $2`,
         [
@@ -143,6 +206,7 @@ export async function POST(request: NextRequest) {
         ]
       );
     } else {
+      await client.query("ROLLBACK");
       return NextResponse.json(
         { error: "Invalid progress action." },
         { status: 400 }
@@ -150,30 +214,24 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await client.query(
-      `SELECT
-        day_number AS day,
-        status,
-        task_response,
-        xp_earned,
-        practice_xp_earned,
-        quiz_xp_earned,
-        quiz_completed,
-        updated_at
-       FROM dataquest.dq_day_progress
+      `${progressSelect}
        WHERE learner_id = $1 AND day_number = $2`,
       [user.id, day]
     );
 
     await client.query("COMMIT");
 
-    return NextResponse.json({ progress: result.rows[0] });
+    return NextResponse.json(
+      { progress: result.rows[0] },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     await client.query("ROLLBACK");
     console.error("Progress save failed", error);
 
     return NextResponse.json(
       { error: "Could not save progress." },
-      { status: 503 }
+      { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   } finally {
     client.release();
