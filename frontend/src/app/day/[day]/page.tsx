@@ -383,7 +383,7 @@ function buildTopicQuestions(topics: Topic[], section: "practice" | "reflect", d
   });
 }
 
-function SectionKnowledgeCheck({ title, questions }: { title: string; questions: Question[] }) {
+function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string; questions: Question[]; onComplete?: () => void }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -402,7 +402,7 @@ function SectionKnowledgeCheck({ title, questions }: { title: string; questions:
       setQuestionIndex((value) => value + 1);
       setSelected(null);
       setSubmitted(false);
-    } else setFinished(true);
+    } else { setFinished(true); onComplete?.(); }
   }
   function restart() {
     setQuestionIndex(0); setSelected(null); setSubmitted(false); setScore(0); setFinished(false);
@@ -492,6 +492,12 @@ export default function DayPlayer() {
   const [task, setTask] = useState("");
   const [practiceWork, setPracticeWork] = useState("");
   const [done, setDone] = useState(false);
+  const [learnCompleted, setLearnCompleted] = useState(false);
+  const [practiceCompleted, setPracticeCompleted] = useState(false);
+  const [reflectMcqsCompleted, setReflectMcqsCompleted] = useState(false);
+  const [reflectCompleted, setReflectCompleted] = useState(false);
+  const [reopenAt, setReopenAt] = useState<number | null>(null);
+  const [remainingMs, setRemainingMs] = useState(0);
   const [isLocked, setIsLocked] = useState(n > 1);
   const [lockChecking, setLockChecking] = useState(n > 1);
   const [earnedXp, setEarnedXp] = useState(0);
@@ -513,6 +519,13 @@ useEffect(() => {
   setSelectedTopicIndex(null);
   setSlideIndex(0);
   setSection("Learn");
+  setLearnCompleted(false);
+  setPracticeCompleted(false);
+  setReflectMcqsCompleted(false);
+  setReflectCompleted(false);
+  setReopenAt(null);
+  setRemainingMs(0);
+  setDone(false);
 
   // Reset MCQ section
   setSelected(null);
@@ -543,14 +556,22 @@ useEffect(() => {
         ).every((day) => completedDays.has(day));
         const saved = records.find((item: { day: number }) => Number(item.day) === n);
         if (active) {
-          setIsLocked(!allEarlierDaysComplete);
+          const completedAt = saved?.completed_at ? new Date(saved.completed_at).getTime() : 0;
+          const lockedUntil = saved?.status === "completed" && completedAt > 0 && completedAt + 60 * 60 * 1000 > Date.now()
+            ? completedAt + 60 * 60 * 1000
+            : null;
+          setReopenAt(lockedUntil);
+          setIsLocked(!allEarlierDaysComplete || Boolean(lockedUntil));
           if (saved) {
-            setDone(saved.status === "completed");
+            setDone(Boolean(lockedUntil));
             setEarnedXp(Number(saved.xp_earned ?? 0));
             setPracticeXp(Number(saved.practice_xp_earned ?? 0));
             setQuizXp(Number(saved.quiz_xp_earned ?? 0));
             setPracticeAwarded(Number(saved.practice_xp_earned ?? 0) >= 50);
             setQuizAwarded(Boolean(saved.quiz_completed));
+            setLearnCompleted(Boolean(saved.learn_completed));
+            setPracticeCompleted(Boolean(saved.practice_completed));
+            setReflectCompleted(Boolean(saved.reflect_completed));
           }
         }
       } catch {
@@ -564,6 +585,45 @@ useEffect(() => {
     return () => { active = false; };
   }, [n]);
 
+  // A completed day can be repeated after its one-hour cooldown.
+  useEffect(() => {
+    if (!reopenAt) return;
+    const updateCountdown = () => {
+      const remaining = Math.max(0, reopenAt - Date.now());
+      setRemainingMs(remaining);
+      if (remaining === 0) {
+        setReopenAt(null);
+        setIsLocked(false);
+        setDone(false);
+        setSaveMessage("This day is available again. You can repeat the lesson and practice.");
+      }
+    };
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [reopenAt]);
+
+  async function markSectionComplete(sectionName: "learn" | "practice") {
+    try {
+      const response = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ day: n, action: "section", section: sectionName })
+      });
+      if (!response.ok) throw new Error("Section progress could not be saved.");
+      if (sectionName === "learn") setLearnCompleted(true);
+      if (sectionName === "practice") setPracticeCompleted(true);
+    } catch {
+      setSaveMessage("Section completion could not be saved. Please try again.");
+    }
+  }
+
+  function finishLearning() {
+    void markSectionComplete("learn");
+    setSelectedTopicIndex(null);
+    setSection("Practice");
+  }
+
   if (!d) return <div className="day-shell"><main className="day-main"><h2>Lesson not found</h2><Link href="/">Return to Learning Space</Link></main></div>;
 
   if (lockChecking || isLocked) {
@@ -573,8 +633,18 @@ useEffect(() => {
           <div style={{ width: "64px", height: "64px", margin: "0 auto 18px", display: "grid", placeItems: "center", borderRadius: "20px", background: "#e7f1fb", color: "#3478b7" }}><ShieldCheck size={30} /></div>
           <p style={{ margin: "0 0 8px", color: "#3478b7", fontSize: "11px", fontWeight: 800, letterSpacing: "1.5px" }}>LEARNING PATH LOCK</p>
           <h1 style={{ margin: "0 0 12px", fontSize: "28px", color: "#24364b" }}>{lockChecking ? "Checking your progress..." : `Day ${n} is locked`}</h1>
-          <p style={{ margin: "0 auto 24px", maxWidth: "390px", color: "#61778f", fontSize: "14px", lineHeight: 1.7 }}>{lockChecking ? "Please wait while we check your saved course progress." : `Complete Day ${n - 1} first to unlock Day ${n}. Each day opens after the previous day is marked complete.`}</p>
-          {!lockChecking && <Link href={`/day/${n - 1}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px 18px", borderRadius: "11px", background: "#438fce", color: "#fff", textDecoration: "none", fontSize: "13px", fontWeight: 800 }}><ArrowLeft size={16} /> Go to Day {n - 1}</Link>}
+          <p style={{ margin: "0 auto 24px", maxWidth: "390px", color: "#61778f", fontSize: "14px", lineHeight: 1.7 }}>
+            {lockChecking
+              ? "Please wait while we check your saved course progress."
+              : reopenAt
+                ? `You completed Day ${n}. This day is temporarily locked so you can repeat it after the one-hour review break.`
+                : `Complete Day ${n - 1} first to unlock Day ${n}. Each day opens after the previous day is marked complete.`}
+          </p>
+          {reopenAt && <div style={{ margin: "0 auto 22px", color: "#28649e", fontSize: "24px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+            {String(Math.floor(remainingMs / 3600000)).padStart(2, "0")}:{String(Math.floor((remainingMs % 3600000) / 60000)).padStart(2, "0")}:{String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0")}
+            <div style={{ marginTop: "5px", color: "#71849a", fontSize: "10px", letterSpacing: "1px" }}>TIME UNTIL THIS DAY OPENS AGAIN</div>
+          </div>}
+          {!lockChecking && !reopenAt && n > 1 && <Link href={`/day/${n - 1}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px 18px", borderRadius: "11px", background: "#438fce", color: "#fff", textDecoration: "none", fontSize: "13px", fontWeight: 800 }}><ArrowLeft size={16} /> Go to Day {n - 1}</Link>}
           <div style={{ marginTop: "18px" }}><Link href="/" style={{ color: "#52799e", fontSize: "12px", textDecoration: "none" }}>Back to Learning Path</Link></div>
         </section>
       </main>
@@ -628,7 +698,7 @@ useEffect(() => {
   }
 
   async function complete() {
-    if (saving || done || !task.trim()) return;
+    if (saving || done || !task.trim() || !reflectMcqsCompleted) return;
     setSaving(true); setSaveMessage("");
     try {
       const response = await fetch("/api/progress", {
@@ -641,8 +711,14 @@ useEffect(() => {
       if (!response.ok) throw new Error("Progress could not be saved.");
       const data = await response.json();
       const total = Number(data.progress?.xp_earned ?? practiceXp + quizXp);
-      setEarnedXp(total); setDone(true);
-      setSaveMessage(`Your progress has been saved! Total XP earned: ${total}.`);
+      setEarnedXp(total);
+      setDone(true);
+      setReflectCompleted(true);
+      const until = Date.now() + 60 * 60 * 1000;
+      setReopenAt(until);
+      setRemainingMs(60 * 60 * 1000);
+      setIsLocked(true);
+      setSaveMessage(`Your progress has been saved! Total XP earned: ${total}. This day will be available again in one hour.`);
     } catch { setSaveMessage("Unable to save progress. Please try again."); }
     finally { setSaving(false); }
   }
@@ -706,7 +782,17 @@ useEffect(() => {
           </section>
           <section className="journey-section">
             <div className="day-section-heading"><div><span className="day-kicker">YOUR LEARNING PROGRESS</span><h2>Today's learning journey</h2><p>Learn the concepts, practise, test and reflect.</p></div><div className="journey-xp"><Zap size={14}/> {earnedXp > 0 ? `${earnedXp} XP earned` : `${d.xp} XP available`}</div></div>
-            <div className="journey-steps">{sectionNames.map((name, index) => <button key={name} className={`journey-step ${section === name ? "selected" : ""} ${index < sectionNames.indexOf(section) ? "visited" : ""}`} onClick={() => setSection(name)} type="button"><span className="step-number">{index < sectionNames.indexOf(section) ? <Check size={16}/> : `0${index + 1}`}</span><span className="step-copy"><b>{name}</b><small>{[`${daySlides.length || 6} learning slides`, "Guided activity and daily task", `${quizQuestions.length} questions`, "Short answers"][index]}</small></span><ArrowRight className="step-arrow" size={16}/></button>)}</div>
+            <div className="journey-steps">{sectionNames.map((name, index) => {
+               const completed = name === "Learn" ? learnCompleted
+                 : name === "Practice" ? practiceCompleted
+                 : name === "MCQ Test" ? quizAwarded
+                 : reflectCompleted;
+               return <button key={name} className={`journey-step ${section === name ? "selected" : ""} ${completed ? "completed" : ""}`} onClick={() => setSection(name)} type="button">
+                 <span className="step-number">{completed ? <Check size={16}/> : `0${index + 1}`}</span>
+                 <span className="step-copy"><b>{name}</b><small>{[`${daySlides.length || 6} learning slides`, "Guided activity and daily task", `${quizQuestions.length} questions`, "Short answers"][index]}</small></span>
+                 <ArrowRight className="step-arrow" size={16}/>
+               </button>;
+             })}</div>
           </section>
           <section className="lesson-workspace">
             <div className="workspace-heading"><div><span className="day-kicker">{section === "Learn" ? "LEARNING SLIDES" : `STEP 0${sectionNames.indexOf(section) + 1} · ${section.toUpperCase()}`}</span><h2>{section === "Learn" ? (selectedTopic ? `Topic ${(selectedTopicIndex ?? 0) + 1} of ${allTopics.length}` : "Explore the learning topics") : section === "Practice" ? "Put your learning into action" : section === "MCQ Test" ? "Check your understanding" : "Reflect on what you learned"}</h2></div><span className="mode-pill"><Sparkles size={14}/> {section}</span></div>
@@ -719,7 +805,7 @@ useEffect(() => {
                   <span className="topic-eyebrow">WEEK 1 REVISION</span>
                   <h2>Today's focus is the revision challenge</h2>
                   <p>Use the Practice section to review the Week 1 topics, then complete the boss quiz.</p>
-                  <button className="day-primary-btn" type="button" onClick={() => setSection("Practice")}>Open revision guide <ArrowRight size={16}/></button>
+                  <button className="day-primary-btn" type="button" onClick={() => { void markSectionComplete("learn"); setSection("Practice"); }}>Open revision guide <ArrowRight size={16}/></button>
                 </div>
               ) : selectedTopic ? (
                 <article className="full-topic-card">
@@ -751,7 +837,7 @@ useEffect(() => {
                   </figure>
                   <div className="topic-navigation">
                     <button className="day-secondary-btn" type="button" disabled={selectedTopicIndex === 0} onClick={() => { const next = Math.max(0, (selectedTopicIndex ?? 0) - 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}><ArrowLeft size={16}/> Previous Topic</button>
-                    {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => { const next = Math.min(allTopics.length - 1, (selectedTopicIndex ?? 0) + 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={() => { setSelectedTopicIndex(null); setSection("Practice"); }}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
+                    {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => { const next = Math.min(allTopics.length - 1, (selectedTopicIndex ?? 0) + 1); setSelectedTopicIndex(next); setSlideIndex(Math.floor(next / 3)); }}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={finishLearning}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
                   </div>
                 </article>
               ) : (
@@ -774,7 +860,7 @@ useEffect(() => {
                   )}
                   <div className="slide-controls">
                     <button className="day-secondary-btn" type="button" disabled={slideIndex === 0} onClick={() => setSlideIndex((value) => Math.max(0, value - 1))}><ArrowLeft size={16}/> Previous Slide</button>
-                    {slideIndex < daySlides.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => setSlideIndex((value) => Math.min(daySlides.length - 1, value + 1))}>Next Slide <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={() => setSection("Practice")}>Continue to Practice <ArrowRight size={16}/></button>}
+                    {slideIndex < daySlides.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => setSlideIndex((value) => Math.min(daySlides.length - 1, value + 1))}>Next Slide <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={finishLearning}>Continue to Practice <ArrowRight size={16}/></button>}
                   </div>
                   <div className="topic-list-footer"><span>Choose Explore for a full explanation and topic-specific diagram. Back returns to this same slide.</span><span className="topic-count">3 TOPICS PER SLIDE</span></div>
                 </div>
@@ -782,7 +868,7 @@ useEffect(() => {
             </div>}
 
             {section === "Practice" && <div className="practice-mcqs-only">
-              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={practiceQuestions}/>
+              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={practiceQuestions} onComplete={() => { void markSectionComplete("practice"); }} />
             </div>}
 
             {section === "MCQ Test" && <div className="quiz-card">{currentQuestion ? <><div className="quiz-top"><span>QUESTION {questionIndex + 1} OF {quizQuestions.length}</span><span className="quiz-score">Score: {score}/{quizQuestions.length} · 10 XP per correct answer</span></div><div className="quiz-progress"><div style={{width: `${((questionIndex + (submitted ? 1 : 0)) / quizQuestions.length) * 100}%`}}/></div><h2>{currentQuestion.question}</h2><div className="quiz-options">{currentQuestion.options.map((option, index) => <button key={option} type="button" disabled={submitted} onClick={() => setSelected(index)} className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}><span>{String.fromCharCode(65 + index)}</span><strong className="quiz-option-label">{option}</strong>{submitted && index === currentQuestion.answer && <Check size={17}/>}</button>)}</div>{submitted && <div className={`answer-feedback ${selected === currentQuestion.answer ? "right" : "try-again"}`}><b>{selected === currentQuestion.answer ? "Correct answer!" : "Not quite. Learn from this:"}</b><p>{currentQuestion.explanation} {selected === currentQuestion.answer ? "This correct answer is worth 10 XP." : "Use this explanation to revise the concept."}</p></div>}<div className="quiz-controls">{!submitted ? <button className="day-primary-btn" type="button" disabled={selected === null} onClick={submitAnswer}>Submit Answer <Check size={16}/></button> : <button className="day-primary-btn" type="button" onClick={nextQuestion} disabled={saving}>{saving ? "Saving..." : questionIndex === quizQuestions.length - 1 ? "Finish Quiz and save XP" : "Next Question"} <ArrowRight size={16}/></button>}</div></> : <p>Quiz questions are not available for this day.</p>}</div>}
@@ -803,11 +889,12 @@ useEffect(() => {
                   <label htmlFor="day-reflection">Your short answers</label>
                   <textarea id="day-reflection" rows={8} value={task} onChange={(event) => setTask(event.target.value)} placeholder={"1. Today I learned...\n2. One example is...\n3. I can use this skill to..."}/>
                   <div className="completion-reward"><span><Zap size={17}/> Day completion reward</span><b>{earnedXp > 0 ? `${earnedXp} XP earned` : `+${d.xp} XP available`}</b></div>
-                  <button className="day-primary-btn complete-day-btn" type="button" onClick={complete} disabled={saving || done || !task.trim()}>{done ? <><Check size={17}/> Day completed</> : saving ? "Saving progress..." : <>Complete Day <ArrowRight size={16}/></>}</button>
+                  <p className="task-instruction">{reflectMcqsCompleted ? "Reflection MCQs completed. Save your written reflection to complete this day." : "Complete the Reflect MCQs below, then save your written reflection to finish the day."}</p>
+                   <button className="day-primary-btn complete-day-btn" type="button" onClick={complete} disabled={saving || done || !task.trim() || !reflectMcqsCompleted}>{done ? <><Check size={17}/> Day completed</> : saving ? "Saving progress..." : <>Complete Day <ArrowRight size={16}/></>}</button>
                   {saveMessage && <p className="save-status">{saveMessage}</p>}
                 </div>
               </div>
-              <SectionKnowledgeCheck title="REFLECT MCQs" questions={reflectQuestions}/>
+              <SectionKnowledgeCheck title="REFLECT MCQs" questions={reflectQuestions} onComplete={() => setReflectMcqsCompleted(true)}/>
             </>}
           </section>
           <footer className="day-footer"><Link className="day-secondary-btn" href={n > 1 ? `/day/${n - 1}` : "/"}><ArrowLeft size={16}/> Previous day</Link><Link className="day-primary-btn" href={n < 90 ? `/day/${n + 1}` : "/"}>{n === 90 ? "Return home" : "Next day"} <ArrowRight size={16}/></Link></footer>
@@ -904,7 +991,7 @@ useEffect(() => {
         .xp-pill,.journey-xp,.mode-pill{background:#e4effb;border-color:#cbdff3;color:#28649e}
         .day-hero{border-color:#c8ddf1;background:linear-gradient(115deg,#dcecff 0%,#c9e1fa 55%,#e4e9ff 100%);box-shadow:0 18px 45px #9fb8d033}.day-hero h1{color:#203a59}.day-hero p,.hero-meta{color:#496783}.day-eyebrow,.day-kicker{color:#28649e}.day-xp{background:#ffffffa8;border-color:#ffffff;color:#315d89}
         .day-section-heading h2,.workspace-heading h2{color:#24364b}.day-section-heading p{color:#687e96}
-        .journey-step{border-color:#d6e2ef;background:#fff;color:#30465f}.journey-step:hover,.journey-step.selected{border-color:#8db8e5;background:#eaf3fd}.step-number{background:#e2effc;color:#28649e}.step-copy small{color:#6d8299}.step-arrow{color:#6d8caf}
+        .journey-step{border-color:#d6e2ef;background:#fff;color:#30465f}.journey-step:hover,.journey-step.selected{border-color:#8db8e5;background:#eaf3fd}.journey-step.completed{border-color:#8bc9aa;background:#eaf8f0}.journey-step.completed .step-number{background:#16834b;color:#fff}.step-number{background:#e2effc;color:#28649e}.step-copy small{color:#6d8299}.step-arrow{color:#6d8caf}
         .lesson-workspace{border-color:#d7e3ef;background:#eaf1f9;box-shadow:0 12px 32px #8fa8c022}.workspace-progress,.quiz-progress{background:#d5e1ee}
         .slide-main-card,.slide-visual-card,.quiz-card,.reflect-answer,.practice-story,.reflect-answer{border-color:#d7e3ef;background:#fff}
         .slide-label,.visual-caption>span,.story-label{color:#3478b7}.slide-mini-progress{color:#71849a}.slide-main-card>h2,.visual-caption h3,.practice-story h2,.reflect-copy h2{color:#24364b}
