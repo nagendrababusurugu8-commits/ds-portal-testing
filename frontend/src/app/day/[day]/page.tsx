@@ -383,7 +383,7 @@ function buildTopicQuestions(topics: Topic[], section: "practice" | "reflect", d
   });
 }
 
-function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string; questions: Question[]; onComplete?: () => void }) {
+function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string; questions: Question[]; onComplete?: (score: number) => void }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -402,7 +402,7 @@ function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string
       setQuestionIndex((value) => value + 1);
       setSelected(null);
       setSubmitted(false);
-    } else { setFinished(true); onComplete?.(); }
+    } else { setFinished(true); onComplete?.(score); }
   }
   function restart() {
     setQuestionIndex(0); setSelected(null); setSubmitted(false); setScore(0); setFinished(false);
@@ -419,7 +419,7 @@ function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string
         {!finished && questions.length > 0 && <span className="section-quiz-count">QUESTION {questionIndex + 1} / {questions.length}</span>}
       </div>
       {!questions.length ? (
-        <div className="section-quiz-empty"><p>There are no additional questions in this knowledge check for this day.</p><button className="day-primary-btn" type="button" onClick={() => onComplete?.()}>Continue <ArrowRight size={16}/></button></div>
+        <div className="section-quiz-empty"><p>There are no additional questions in this knowledge check for this day.</p><button className="day-primary-btn" type="button" onClick={() => onComplete?.(0)}>Continue <ArrowRight size={16}/></button></div>
       ) : finished ? (
         <div className="section-quiz-result">
           <strong>{score} / {questions.length}</strong>
@@ -490,7 +490,6 @@ export default function DayPlayer() {
   const [selectedTopicIndex, setSelectedTopicIndex] = useState<number | null>(null);
   const selectedTopic = selectedTopicIndex === null ? null : allTopics[selectedTopicIndex] ?? null;
   const [task, setTask] = useState("");
-  const [practiceWork, setPracticeWork] = useState("");
   const [done, setDone] = useState(false);
   const [learnCompleted, setLearnCompleted] = useState(false);
   const [visitedLearnTopics, setVisitedLearnTopics] = useState<number[]>([]);
@@ -717,42 +716,35 @@ useEffect(() => {
     : isProject
       ? "Build a practical finance dashboard from three months of expense data."
       : lesson?.introduction ?? d.hook;
-  const practiceItems = isBoss
-    ? ["Review the Week 1 topics: analysis cycle, data types, tidy data, formulas, references, sorting, filtering and charts.", "Use each explanation to revise the concept before moving to the next question.", "After the quiz, revisit every topic you answered incorrectly."]
-    : isProject
-      ? ["Collect at least 90 expense rows and clean the data types.", "Create category and month summaries with formulas and a pivot table.", "Build three charts, three KPI cards and a five-line insight note."]
-      : lesson?.practice ?? [d.guided, d.task];
-  const taskText = isBoss
-    ? "Complete all 15 questions. Read each explanation and review the topics you missed. A score of 11/15 (about 70%) or higher is the target to pass."
-    : isProject
-      ? "Submit an Excel or Google Sheets file with 90+ expense rows, cleaned data, category/month summaries, a pivot table, three charts, KPI cards (total spend, savings rate, biggest category) and a five-line insight note with one action. Stretch: add a budget-vs-actual conditional-formatting alert."
-      : lesson?.task ?? d.task;
   const reflectionText = isBoss
     ? "Which Week 1 topic was most difficult? What will you revise before continuing?"
     : isProject
       ? "What is the strongest insight in your dashboard? What action would you take based on it?"
       : lesson?.reflection ?? "What concept did you learn today? Give one practical example.";
 
-  async function savePractice() {
+  async function savePracticeMcqs(score: number) {
     if (saving) return;
     if (practiceAwarded) { setSection("MCQ Test"); return; }
-    if (!practiceWork.trim()) { setSaveMessage("Please enter your practice answers before saving."); return; }
     setSaving(true); setSaveMessage("");
     try {
       const response = await fetch("/api/progress", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day: n, action: "practice", taskResponse: practiceWork })
+        body: JSON.stringify({
+          day: n,
+          action: "practice",
+          taskResponse: `Completed all ${practiceQuestions.length} Practice MCQs. Score: ${score}/${practiceQuestions.length}.`
+        })
       });
-      if (!response.ok) throw new Error("Practice progress could not be saved.");
+      if (!response.ok) throw new Error("Practice MCQ progress could not be saved.");
       const data = await response.json();
       const value = Number(data.progress?.practice_xp_earned ?? 50);
       setPracticeXp(value);
       setEarnedXp(Number(data.progress?.xp_earned ?? value + quizXp));
       setPracticeAwarded(true);
       setPracticeCompleted(true);
-      setSaveMessage(`Practice saved. You earned ${value} XP.`);
+      setSaveMessage(`Practice MCQs saved. You earned ${value} XP.`);
       setSection("MCQ Test");
-    } catch { setSaveMessage("Unable to save practice. Please try again."); }
+    } catch { setSaveMessage("Practice MCQs could not be saved. Please try again."); }
     finally { setSaving(false); }
   }
 
@@ -784,7 +776,7 @@ useEffect(() => {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
           day: n, action: "reflect",
-          taskResponse: `PRACTICE ANSWERS:\n${practiceWork}\n\nREFLECTION ANSWERS:\n${task}`
+          taskResponse: `PRACTICE MCQs: Completed\n\nREFLECTION ANSWERS:\n${task}`
         })
       });
       if (!response.ok) throw new Error("Progress could not be saved.");
@@ -952,16 +944,13 @@ useEffect(() => {
             </div>}
 
             {section === "Practice" && <div className="practice-mcqs-only">
-              <section className="practice-response">
-                <h3>Daily practice task</h3>
-                <p>{taskText}</p>
-                <textarea aria-label="Practice task response" rows={8} value={practiceWork} onChange={(event) => setPracticeWork(event.target.value)} placeholder="Write your practice work and answers here..." disabled={practiceAwarded}/>
-                <button className="day-primary-btn" type="button" onClick={savePractice} disabled={saving || practiceAwarded || !practiceWork.trim()}>
-                  {practiceAwarded ? <><Check size={16}/> Practice saved</> : saving ? "Saving practice..." : <>Save Practice <ArrowRight size={16}/></>}
-                </button>
-                {practiceAwarded && <p className="save-status">Your practice task is saved. You can continue to the MCQ Test.</p>}
-              </section>
-              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={practiceQuestions} />
+              <SectionKnowledgeCheck
+                title="PRACTICE MCQs"
+                questions={practiceQuestions}
+                onComplete={(score) => { void savePracticeMcqs(score); }}
+              />
+              {saving && <p className="save-status">Saving Practice MCQ completion...</p>}
+              {saveMessage && <p className="save-status">{saveMessage}</p>}
             </div>}
 
             {section === "MCQ Test" && <div className="quiz-card">{currentQuestion ? <><div className="quiz-top"><span>QUESTION {questionIndex + 1} OF {quizQuestions.length}</span><span className="quiz-score">Score: {score}/{quizQuestions.length} · 10 XP per correct answer</span></div><div className="quiz-progress"><div style={{width: `${((questionIndex + (submitted ? 1 : 0)) / quizQuestions.length) * 100}%`}}/></div><h2>{currentQuestion.question}</h2><div className="quiz-options">{currentQuestion.options.map((option, index) => <button key={option} type="button" disabled={submitted} onClick={() => setSelected(index)} className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}><span>{String.fromCharCode(65 + index)}</span><strong className="quiz-option-label">{option}</strong>{submitted && index === currentQuestion.answer && <Check size={17}/>}</button>)}</div>{submitted && <div className={`answer-feedback ${selected === currentQuestion.answer ? "right" : "try-again"}`}><b>{selected === currentQuestion.answer ? "Correct answer!" : "Not quite. Learn from this:"}</b><p>{currentQuestion.explanation} {selected === currentQuestion.answer ? "This correct answer is worth 10 XP." : "Use this explanation to revise the concept."}</p></div>}<div className="quiz-controls">{!submitted ? <button className="day-primary-btn" type="button" disabled={selected === null} onClick={submitAnswer}>Submit Answer <Check size={16}/></button> : <button className="day-primary-btn" type="button" onClick={nextQuestion} disabled={saving}>{saving ? "Saving..." : questionIndex === quizQuestions.length - 1 ? "Finish Quiz and save XP" : "Next Question"} <ArrowRight size={16}/></button>}</div></> : <p>Quiz questions are not available for this day.</p>}</div>}
