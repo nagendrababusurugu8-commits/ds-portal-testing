@@ -494,6 +494,7 @@ export default function DayPlayer() {
   const [done, setDone] = useState(false);
   const [learnCompleted, setLearnCompleted] = useState(false);
   const [visitedLearnTopics, setVisitedLearnTopics] = useState<number[]>([]);
+  const [topicSaving, setTopicSaving] = useState(false);
   const [practiceCompleted, setPracticeCompleted] = useState(false);
   const [reflectMcqsCompleted, setReflectMcqsCompleted] = useState(false);
   const [reflectCompleted, setReflectCompleted] = useState(false);
@@ -614,30 +615,42 @@ useEffect(() => {
   }, [reopenAt]);
 
 
-  async function recordLearnTopic(topicIndex: number) {
+  async function recordLearnTopic(topicIndex: number): Promise<boolean> {
+    setTopicSaving(true);
+    setSaveMessage("");
     try {
       const response = await fetch("/api/progress", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ day: n, action: "learn_topic", topicIndex, topicCount: allTopics.length })
       });
-      if (!response.ok) throw new Error("Topic progress could not be saved.");
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Topic progress could not be saved.");
+      }
       const savedTopics = Array.isArray(data.progress?.learn_topics_visited)
-        ? data.progress.learn_topics_visited.map((value: unknown) => Number(value))
-        : [topicIndex];
+        ? data.progress.learn_topics_visited.map((value: unknown) => Number(value)).filter((value: number) => Number.isInteger(value))
+        : [];
       setVisitedLearnTopics(savedTopics);
-    } catch {
-      setSaveMessage("Your topic visit could not be saved. Please check your connection and open the topic again.");
+      return true;
+    } catch (error) {
+      setSaveMessage(error instanceof Error
+        ? `Topic progress was not saved: ${error.message}`
+        : "Your topic visit could not be saved. Please open the topic again.");
+      return false;
+    } finally {
+      setTopicSaving(false);
     }
   }
 
   async function openLearnTopic(topicIndex: number) {
+    if (topicSaving || saving || learnCompleted) return;
     setSelectedTopicIndex(topicIndex);
     await recordLearnTopic(topicIndex);
   }
 
   async function finishLearning() {
+    if (topicSaving || saving || learnCompleted) return;
     const completeCount = new Set(visitedLearnTopics).size;
     if (completeCount !== allTopics.length) {
       setSaveMessage(allTopics.length === 0
@@ -645,19 +658,26 @@ useEffect(() => {
         : `Complete all ${allTopics.length} learning topics before finishing Learn. You have opened ${completeCount} of ${allTopics.length}.`);
       return;
     }
+    setSaving(true);
+    setSaveMessage("");
     try {
       const response = await fetch("/api/progress", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ day: n, action: "learn_finish", topicCount: allTopics.length })
       });
-      if (!response.ok) throw new Error("Learn completion could not be saved.");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Learn completion could not be saved.");
+      }
       setLearnCompleted(true);
       setSelectedTopicIndex(null);
       setSection("Practice");
-      setSaveMessage("Learn completed and saved.");
-    } catch {
-      setSaveMessage("Learn completion could not be saved. Please try again.");
+      setSaveMessage("Learn completed and saved. Practice is now unlocked.");
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "Learn completion could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -899,8 +919,8 @@ useEffect(() => {
                     <figcaption>Example image · {selectedTopic.heading}</figcaption>
                   </figure>
                   <div className="topic-navigation">
-                    <button className="day-secondary-btn" type="button" disabled={selectedTopicIndex === 0} onClick={() => { const next = Math.max(0, (selectedTopicIndex ?? 0) - 1); void openLearnTopic(next); setSlideIndex(Math.floor(next / 3)); }}><ArrowLeft size={16}/> Previous Topic</button>
-                    {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => { const next = Math.min(allTopics.length - 1, (selectedTopicIndex ?? 0) + 1); void openLearnTopic(next); setSlideIndex(Math.floor(next / 3)); }}>Next Topic <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={finishLearning}>Finish Topics · Start Practice <ArrowRight size={16}/></button>}
+                    <button className="day-secondary-btn" type="button" disabled={selectedTopicIndex === 0 || topicSaving || saving} onClick={() => { const next = Math.max(0, (selectedTopicIndex ?? 0) - 1); void openLearnTopic(next); setSlideIndex(Math.floor(next / 3)); }}><ArrowLeft size={16}/> Previous Topic</button>
+                    {selectedTopicIndex !== null && selectedTopicIndex < allTopics.length - 1 ? <button className="day-primary-btn" type="button" disabled={topicSaving || saving} onClick={() => { const next = Math.min(allTopics.length - 1, (selectedTopicIndex ?? 0) + 1); void openLearnTopic(next); setSlideIndex(Math.floor(next / 3)); }}>{topicSaving ? "Saving topic..." : "Next Topic"} <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" disabled={topicSaving || saving} onClick={finishLearning}>{saving ? "Saving Learn..." : "Finish Topics · Start Practice"} <ArrowRight size={16}/></button>}
                   </div>
                 </article>
               ) : (
@@ -913,7 +933,7 @@ useEffect(() => {
                       <div className="topic-list">
                         {currentSlide.topics.map((topic, topicNumber) => {
                           const globalIndex = slideIndex * 3 + topicNumber;
-                          return <button className="topic-list-card" type="button" key={`${topic.heading}-${topicNumber}`} onClick={() => { void openLearnTopic(globalIndex); }}>
+                          return <button className="topic-list-card" type="button" key={`${topic.heading}-${topicNumber}`} disabled={topicSaving || saving} onClick={() => { void openLearnTopic(globalIndex); }}>
                             <span className="topic-list-number">{String(globalIndex + 1).padStart(2, "0")}</span>
                             <span className="topic-list-copy"><b>{topic.heading}</b><small>{topic.explanation}</small></span>
                             <span className="topic-open">Explore <ArrowRight size={16}/></span>
@@ -924,7 +944,7 @@ useEffect(() => {
                   )}
                   <div className="slide-controls">
                     <button className="day-secondary-btn" type="button" disabled={slideIndex === 0} onClick={() => setSlideIndex((value) => Math.max(0, value - 1))}><ArrowLeft size={16}/> Previous Slide</button>
-                    {slideIndex < daySlides.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => setSlideIndex((value) => Math.min(daySlides.length - 1, value + 1))}>Next Slide <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" onClick={finishLearning}>Continue to Practice <ArrowRight size={16}/></button>}
+                    {slideIndex < daySlides.length - 1 ? <button className="day-primary-btn" type="button" onClick={() => setSlideIndex((value) => Math.min(daySlides.length - 1, value + 1))}>Next Slide <ArrowRight size={16}/></button> : <button className="day-primary-btn" type="button" disabled={topicSaving || saving} onClick={finishLearning}>{saving ? "Saving Learn..." : "Continue to Practice"} <ArrowRight size={16}/></button>}
                   </div>
                   <div className="topic-list-footer"><span>Choose Explore for a full explanation and topic-specific diagram. Back returns to this same slide.</span><span className="topic-count">3 TOPICS PER SLIDE</span></div>
                 </div>
