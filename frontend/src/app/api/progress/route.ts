@@ -19,6 +19,9 @@ async function ensureProgressColumns() {
     ADD COLUMN IF NOT EXISTS learn_completed BOOLEAN NOT NULL DEFAULT FALSE;
 
     ALTER TABLE dataquest.dq_day_progress
+    ADD COLUMN IF NOT EXISTS learn_topics_visited JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+    ALTER TABLE dataquest.dq_day_progress
     ADD COLUMN IF NOT EXISTS practice_completed BOOLEAN NOT NULL DEFAULT FALSE;
 
     ALTER TABLE dataquest.dq_day_progress
@@ -39,6 +42,7 @@ const progressSelect = `
     quiz_xp_earned,
     quiz_completed,
     learn_completed,
+    learn_topics_visited,
     practice_completed,
     reflect_completed,
     completed_at,
@@ -139,7 +143,54 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (body.action === "section") {
+    if (body.action === "learn_topic") {
+      if (day > 2) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Topic tracking is only enabled for Days 1 and 2." }, { status: 400 });
+      }
+      const topicIndex = Number(body.topicIndex);
+      const topicCount = Number(body.topicCount);
+      if (!Number.isInteger(topicIndex) || topicIndex < 0 || !Number.isInteger(topicCount) || topicCount < 1 || topicIndex >= topicCount) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Valid learning topic details are required." }, { status: 400 });
+      }
+      const current = await client.query(
+        `SELECT learn_topics_visited FROM dataquest.dq_day_progress
+         WHERE learner_id = $1 AND day_number = $2 FOR UPDATE`,
+        [user.id, day]
+      );
+      const previous = Array.isArray(current.rows[0]?.learn_topics_visited) ? current.rows[0].learn_topics_visited : [];
+      const visited = [...new Set([...previous.map((value: unknown) => Number(value)), topicIndex])]
+        .filter((value: number) => Number.isInteger(value) && value >= 0 && value < topicCount);
+      await client.query(
+        `UPDATE dataquest.dq_day_progress
+         SET learn_topics_visited = $3::jsonb, updated_at = now()
+         WHERE learner_id = $1 AND day_number = $2`,
+        [user.id, day, JSON.stringify(visited)]
+      );
+    } else if (body.action === "learn_finish") {
+      if (day > 2) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Invalid progress action." }, { status: 400 });
+      }
+      const topicCount = Number(body.topicCount);
+      const current = await client.query(
+        `SELECT learn_topics_visited FROM dataquest.dq_day_progress
+         WHERE learner_id = $1 AND day_number = $2 FOR UPDATE`,
+        [user.id, day]
+      );
+      const visited = Array.isArray(current.rows[0]?.learn_topics_visited) ? current.rows[0].learn_topics_visited : [];
+      if (!Number.isInteger(topicCount) || topicCount < 1 || new Set(visited.map((value: unknown) => Number(value))).size < topicCount) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Open every learning topic before completing Learn." }, { status: 400 });
+      }
+      await client.query(
+        `UPDATE dataquest.dq_day_progress
+         SET learn_completed = TRUE, updated_at = now()
+         WHERE learner_id = $1 AND day_number = $2`,
+        [user.id, day]
+      );
+    } else if (body.action === "section") {
       const section = String(body.section ?? "");
       const allowedColumns: Record<string, string> = {
         learn: "learn_completed",
@@ -147,7 +198,7 @@ export async function POST(request: NextRequest) {
       };
       const column = allowedColumns[section];
 
-      if (!column) {
+      if (!column || (day <= 2 && section === "learn")) {
         await client.query("ROLLBACK");
         return NextResponse.json(
           { error: "Invalid section." },
