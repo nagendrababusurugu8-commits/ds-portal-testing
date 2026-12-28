@@ -580,6 +580,7 @@ useEffect(() => {
               Number(saved.learn_topic_count ?? 0) === allTopics.length &&
               new Set(savedTopicVisits).size === allTopics.length);
             setPracticeCompleted(Boolean(saved.practice_completed));
+            setReflectMcqsCompleted(Boolean(saved.reflect_mcqs_completed));
             setReflectCompleted(Boolean(saved.reflect_completed));
           }
         }
@@ -733,6 +734,26 @@ useEffect(() => {
       setSection("MCQ Test");
     } catch { setSaveMessage("Unable to save practice. Please try again."); }
     finally { setSaving(false); }
+  }
+
+  async function saveReflectMcqs() {
+    if (reflectMcqsCompleted) return;
+    setSaving(true);
+    setSaveMessage("");
+    try {
+      const response = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ day: n, action: "reflect_mcqs" })
+      });
+      if (!response.ok) throw new Error("Reflect MCQ completion could not be saved.");
+      setReflectMcqsCompleted(true);
+      setSaveMessage("Reflect MCQs completed and saved.");
+    } catch {
+      setSaveMessage("Reflect MCQs could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function complete() {
@@ -946,7 +967,7 @@ useEffect(() => {
                   {saveMessage && <p className="save-status">{saveMessage}</p>}
                 </div>
               </div>
-              <SectionKnowledgeCheck title="REFLECT MCQs" questions={reflectQuestions} onComplete={() => setReflectMcqsCompleted(true)}/>
+              <SectionKnowledgeCheck title="REFLECT MCQs" questions={reflectQuestions} onComplete={() => { void saveReflectMcqs(); }}/>
             </>}
           </section>
           <footer className="day-footer"><Link className="day-secondary-btn" href={n > 1 ? `/day/${n - 1}` : "/"}><ArrowLeft size={16}/> Previous day</Link><Link className="day-primary-btn" href={n < 90 ? `/day/${n + 1}` : "/"}>{n === 90 ? "Return home" : "Next day"} <ArrowRight size={16}/></Link></footer>
