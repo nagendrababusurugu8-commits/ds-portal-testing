@@ -419,7 +419,7 @@ function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string
         {!finished && questions.length > 0 && <span className="section-quiz-count">QUESTION {questionIndex + 1} / {questions.length}</span>}
       </div>
       {!questions.length ? (
-        <p className="section-quiz-empty">MCQs are not available for this day yet. Add this day's lesson quiz questions to display them here.</p>
+        <div className="section-quiz-empty"><p>There are no additional questions in this knowledge check for this day.</p><button className="day-primary-btn" type="button" onClick={() => onComplete?.()}>Continue <ArrowRight size={16}/></button></div>
       ) : finished ? (
         <div className="section-quiz-result">
           <strong>{score} / {questions.length}</strong>
@@ -575,10 +575,10 @@ useEffect(() => {
               ? saved.learn_topics_visited.map((value: unknown) => Number(value)).filter((value: number) => Number.isInteger(value) && value >= 0)
               : [];
             setVisitedLearnTopics(savedTopicVisits);
-            // Ignore legacy Learn ticks on Days 1 and 2 unless every topic was visited.
-            setLearnCompleted(n <= 2
-              ? Boolean(saved.learn_completed) && new Set(savedTopicVisits).size >= allTopics.length
-              : Boolean(saved.learn_completed));
+            // Learn is complete only when the server has confirmed every topic for this day.
+            setLearnCompleted(Boolean(saved.learn_completed) &&
+              Number(saved.learn_topic_count ?? 0) === allTopics.length &&
+              new Set(savedTopicVisits).size === allTopics.length);
             setPracticeCompleted(Boolean(saved.practice_completed));
             setReflectCompleted(Boolean(saved.reflect_completed));
           }
@@ -612,23 +612,8 @@ useEffect(() => {
     return () => window.clearInterval(timer);
   }, [reopenAt]);
 
-  async function markSectionComplete(sectionName: "learn" | "practice") {
-    try {
-      const response = await fetch("/api/progress", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day: n, action: "section", section: sectionName })
-      });
-      if (!response.ok) throw new Error("Section progress could not be saved.");
-      if (sectionName === "learn") setLearnCompleted(true);
-      if (sectionName === "practice") setPracticeCompleted(true);
-    } catch {
-      setSaveMessage("Section completion could not be saved. Please try again.");
-    }
-  }
 
   async function recordLearnTopic(topicIndex: number) {
-    if (n > 2) return;
     try {
       const response = await fetch("/api/progress", {
         method: "POST",
@@ -648,33 +633,31 @@ useEffect(() => {
 
   async function openLearnTopic(topicIndex: number) {
     setSelectedTopicIndex(topicIndex);
-    if (n <= 2) await recordLearnTopic(topicIndex);
+    await recordLearnTopic(topicIndex);
   }
 
   async function finishLearning() {
-    if (n <= 2) {
-      const completeCount = new Set(visitedLearnTopics).size;
-      if (completeCount < allTopics.length) {
-        setSaveMessage(`Complete all ${allTopics.length} learning topics before finishing Learn. You have opened ${completeCount} of ${allTopics.length}.`);
-        return;
-      }
-      try {
-        const response = await fetch("/api/progress", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ day: n, action: "learn_finish", topicCount: allTopics.length })
-        });
-        if (!response.ok) throw new Error("Learn completion could not be saved.");
-        setLearnCompleted(true);
-      } catch {
-        setSaveMessage("Learn completion could not be saved. Please try again.");
-        return;
-      }
-    } else {
-      await markSectionComplete("learn");
+    const completeCount = new Set(visitedLearnTopics).size;
+    if (completeCount !== allTopics.length) {
+      setSaveMessage(allTopics.length === 0
+        ? "Open the revision guide and then confirm to complete Learn."
+        : `Complete all ${allTopics.length} learning topics before finishing Learn. You have opened ${completeCount} of ${allTopics.length}.`);
+      return;
     }
-    setSelectedTopicIndex(null);
-    setSection("Practice");
+    try {
+      const response = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ day: n, action: "learn_finish", topicCount: allTopics.length })
+      });
+      if (!response.ok) throw new Error("Learn completion could not be saved.");
+      setLearnCompleted(true);
+      setSelectedTopicIndex(null);
+      setSection("Practice");
+      setSaveMessage("Learn completed and saved.");
+    } catch {
+      setSaveMessage("Learn completion could not be saved. Please try again.");
+    }
   }
 
   if (!d) return <div className="day-shell"><main className="day-main"><h2>Lesson not found</h2><Link href="/">Return to Learning Space</Link></main></div>;
@@ -745,6 +728,7 @@ useEffect(() => {
       setPracticeXp(value);
       setEarnedXp(Number(data.progress?.xp_earned ?? value + quizXp));
       setPracticeAwarded(true);
+      setPracticeCompleted(true);
       setSaveMessage(`Practice saved. You earned ${value} XP.`);
       setSection("MCQ Test");
     } catch { setSaveMessage("Unable to save practice. Please try again."); }
@@ -752,13 +736,13 @@ useEffect(() => {
   }
 
   async function complete() {
-    if (saving || done || !task.trim() || !reflectMcqsCompleted) return;
+    if (saving || done || !learnCompleted || !practiceCompleted || !quizAwarded || !task.trim() || !reflectMcqsCompleted) return;
     setSaving(true); setSaveMessage("");
     try {
       const response = await fetch("/api/progress", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          day: n, action: "complete", status: "completed",
+          day: n, action: "reflect",
           taskResponse: `PRACTICE ANSWERS:\n${practiceWork}\n\nREFLECTION ANSWERS:\n${task}`
         })
       });
@@ -841,7 +825,11 @@ useEffect(() => {
                  : name === "Practice" ? practiceCompleted
                  : name === "MCQ Test" ? quizAwarded
                  : reflectCompleted;
-               return <button key={name} className={`journey-step ${section === name ? "selected" : ""} ${completed ? "completed" : ""}`} onClick={() => setSection(name)} type="button">
+               return <button key={name} className={`journey-step ${section === name ? "selected" : ""} ${completed ? "completed" : ""}`} onClick={() => {
+                 const allowed = index === 0 || (index === 1 && learnCompleted) || (index === 2 && learnCompleted && practiceCompleted) || (index === 3 && learnCompleted && practiceCompleted && quizAwarded);
+                 if (allowed) setSection(name);
+                 else setSaveMessage("Complete the previous section first to unlock this step.");
+               }} type="button">
                  <span className="step-number">{completed ? <Check size={16}/> : `0${index + 1}`}</span>
                  <span className="step-copy"><b>{name}</b><small>{[`${daySlides.length || 6} learning slides`, "Guided activity and daily task", `${quizQuestions.length} questions`, "Short answers"][index]}</small></span>
                  <ArrowRight className="step-arrow" size={16}/>
@@ -859,7 +847,7 @@ useEffect(() => {
                   <span className="topic-eyebrow">WEEK 1 REVISION</span>
                   <h2>Today's focus is the revision challenge</h2>
                   <p>Use the Practice section to review the Week 1 topics, then complete the boss quiz.</p>
-                  <button className="day-primary-btn" type="button" onClick={() => { void markSectionComplete("learn"); setSection("Practice"); }}>Open revision guide <ArrowRight size={16}/></button>
+                  <button className="day-primary-btn" type="button" onClick={() => { void finishLearning(); }}>Open revision guide <ArrowRight size={16}/></button>
                 </div>
               ) : selectedTopic ? (
                 <article className="full-topic-card">
@@ -897,7 +885,7 @@ useEffect(() => {
               ) : (
                 <div className="topic-list-view">
                   <div className="topic-list-intro"><div><span className="topic-eyebrow">YOUR LEARNING LIBRARY</span><h2>Choose a topic to start learning</h2><p>Open a topic to read its complete explanation, followed by a relevant example image.</p></div><span className="topic-count">{allTopics.length} TOPICS</span></div>
-                  {n <= 2 && <p style={{ margin: "0 0 14px", color: "#65778d", fontSize: "12px" }}>Topics opened: {new Set(visitedLearnTopics).size} / {allTopics.length}. Open every topic before completing Learn.</p>}
+                  <p style={{ margin: "0 0 14px", color: "#65778d", fontSize: "12px" }}>Topics opened: {new Set(visitedLearnTopics).size} / {allTopics.length}. Open every topic before completing Learn.</p>
                   {currentSlide && (
                     <section className="topic-group" key={`${currentSlide.title}-${slideIndex}`}>
                       <div className="topic-group-heading"><span>SLIDE {String(slideIndex + 1).padStart(2, "0")} / {String(daySlides.length).padStart(2, "0")}</span><h3>{currentSlide.title}</h3></div>
@@ -923,7 +911,16 @@ useEffect(() => {
             </div>}
 
             {section === "Practice" && <div className="practice-mcqs-only">
-              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={practiceQuestions} onComplete={() => { void markSectionComplete("practice"); }} />
+              <section className="practice-response">
+                <h3>Daily practice task</h3>
+                <p>{taskText}</p>
+                <textarea aria-label="Practice task response" rows={8} value={practiceWork} onChange={(event) => setPracticeWork(event.target.value)} placeholder="Write your practice work and answers here..." disabled={practiceAwarded}/>
+                <button className="day-primary-btn" type="button" onClick={savePractice} disabled={saving || practiceAwarded || !practiceWork.trim()}>
+                  {practiceAwarded ? <><Check size={16}/> Practice saved</> : saving ? "Saving practice..." : <>Save Practice <ArrowRight size={16}/></>}
+                </button>
+                {practiceAwarded && <p className="save-status">Your practice task is saved. You can continue to the MCQ Test.</p>}
+              </section>
+              <SectionKnowledgeCheck title="PRACTICE MCQs" questions={practiceQuestions} />
             </div>}
 
             {section === "MCQ Test" && <div className="quiz-card">{currentQuestion ? <><div className="quiz-top"><span>QUESTION {questionIndex + 1} OF {quizQuestions.length}</span><span className="quiz-score">Score: {score}/{quizQuestions.length} · 10 XP per correct answer</span></div><div className="quiz-progress"><div style={{width: `${((questionIndex + (submitted ? 1 : 0)) / quizQuestions.length) * 100}%`}}/></div><h2>{currentQuestion.question}</h2><div className="quiz-options">{currentQuestion.options.map((option, index) => <button key={option} type="button" disabled={submitted} onClick={() => setSelected(index)} className={`quiz-option ${selected === index ? "chosen" : ""} ${submitted && index === currentQuestion.answer ? "correct" : ""} ${submitted && selected === index && selected !== currentQuestion.answer ? "incorrect" : ""}`}><span>{String.fromCharCode(65 + index)}</span><strong className="quiz-option-label">{option}</strong>{submitted && index === currentQuestion.answer && <Check size={17}/>}</button>)}</div>{submitted && <div className={`answer-feedback ${selected === currentQuestion.answer ? "right" : "try-again"}`}><b>{selected === currentQuestion.answer ? "Correct answer!" : "Not quite. Learn from this:"}</b><p>{currentQuestion.explanation} {selected === currentQuestion.answer ? "This correct answer is worth 10 XP." : "Use this explanation to revise the concept."}</p></div>}<div className="quiz-controls">{!submitted ? <button className="day-primary-btn" type="button" disabled={selected === null} onClick={submitAnswer}>Submit Answer <Check size={16}/></button> : <button className="day-primary-btn" type="button" onClick={nextQuestion} disabled={saving}>{saving ? "Saving..." : questionIndex === quizQuestions.length - 1 ? "Finish Quiz and save XP" : "Next Question"} <ArrowRight size={16}/></button>}</div></> : <p>Quiz questions are not available for this day.</p>}</div>}
