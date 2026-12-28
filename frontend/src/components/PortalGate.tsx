@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -14,23 +13,19 @@ export default function PortalGate({
 
   const checkSession = useCallback(async () => {
     setReady(false);
-
     try {
       const response = await fetch("/api/auth/session", {
         method: "GET",
         cache: "no-store",
         credentials: "include",
       });
-
       const data = await response.json();
-
       if (!response.ok || data.user?.role !== role) {
         window.location.replace(
           role === "mentor" ? "/mentor/login" : "/login?role=student"
         );
         return;
       }
-
       setReady(true);
     } catch {
       window.location.replace(
@@ -40,19 +35,11 @@ export default function PortalGate({
   }, [role]);
 
   useEffect(() => {
-    checkSession();
-
-    const handlePageShow = () => {
-      checkSession();
-    };
-
-    const handlePopState = () => {
-      checkSession();
-    };
-
+    void checkSession();
+    const handlePageShow = () => void checkSession();
+    const handlePopState = () => void checkSession();
     window.addEventListener("pageshow", handlePageShow);
     window.addEventListener("popstate", handlePopState);
-
     return () => {
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("popstate", handlePopState);
@@ -74,6 +61,5 @@ export default function PortalGate({
       </main>
     );
   }
-
   return <>{children}</>;
 }
