@@ -98,16 +98,36 @@ function SideNav({ section }: { section: string }) {
           <b>Student account</b>
           <span>Learning profile</span>
         </div>
+
         <button
-          className="profile-more"
-          title="Log out"
-          aria-label="Log out"
+          type="button"
+          title="Student Logout"
+          aria-label="Student Logout"
           onClick={async () => {
-            await fetch("/api/auth/logout", { method: "POST" });
-            location.href = "/student/login";
+            try {
+              await fetch("/api/auth/logout", { method: "POST" });
+            } finally {
+              window.location.href = "/student/login";
+            }
+          }}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 7,
+            padding: "9px 12px",
+            borderRadius: 9,
+            border: "1px solid #C5D9ED",
+            background: "#EAF3FC",
+            color: "#294D70",
+            fontSize: 12,
+            fontWeight: 700,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
           }}
         >
-          <LogOut size={16} />
+          <LogOut size={15} />
+          Student Logout
         </button>
       </div>
     </aside>
@@ -116,7 +136,7 @@ function SideNav({ section }: { section: string }) {
 
 function Header() {
   return (
-    <header className="topbar" style={{ background: "#DCECFB" }}>
+    <header className="topbar" style={{ background: "#D6E7F8" }}>
       <div className="crumb">
         Learning space
         <span style={{ padding: "0 7px", color: "#829BB5" }}>/</span>
@@ -308,8 +328,8 @@ function Journey() {
         <div
           className="date-chip"
           style={{
-            background: "#DCECFB",
-            color: "#263B55",
+            background: "#D6E7F8",
+            color: "#29445F",
             border: "1px solid #B8D0E8",
           }}
         >
@@ -372,24 +392,24 @@ function Journey() {
 
                   const dayStyle: React.CSSProperties = isDone
                     ? {
-                        background: "#A8DDBF",
-                        color: "#174D35",
-                        border: "2px solid #75BD96",
+                        background: "#B7DFC8",
+                        color: "#24583B",
+                        border: "2px solid #83BE9B",
                         opacity: 1,
                         fontWeight: 700,
                       }
                     : isUnlocked
                     ? {
-                        background: "#8DBCEB",
-                        color: "#173B65",
-                        border: "2px solid #659BD0",
+                        background: "#5B9BD5",
+                        color: "#FFFFFF",
+                        border: "2px solid #4385C0",
                         opacity: 1,
                         fontWeight: 700,
                       }
                     : {
-                        background: "#DCECFB",
-                        color: "#263B55",
-                        border: "2px solid #A9C5E2",
+                        background: "#E1EBF5",
+                        color: "#29445F",
+                        border: "2px solid #C0D3E6",
                         opacity: 1,
                         fontWeight: 600,
                       };
@@ -411,9 +431,9 @@ function Journey() {
                       className={cls}
                       style={{
                         ...dayStyle,
-                        background: "#DCECFB",
+                        background: "#E1EBF5",
                         color: "#526A83",
-                        border: "2px solid #A9C5E2",
+                        border: "2px solid #C0D3E6",
                         cursor: "not-allowed",
                       }}
                     >
@@ -583,7 +603,7 @@ export default function Home() {
           <div
             className="content"
             style={{
-              background: "#CCE4FB",
+              background: "#EAF3FC",
               minHeight: "100vh",
             }}
           >
