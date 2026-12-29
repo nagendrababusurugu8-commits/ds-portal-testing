@@ -17,7 +17,6 @@
 @media(max-width:850px){.catalog-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:550px){.catalog-hero{padding:46px 0 33px}.catalog-grid{grid-template-columns:1fr}.catalog-card{min-height:200px}.catalog-foot{flex-wrap:wrap}}
 
 
-
 /* Balanced Learning Path day buttons */
 .days-strip {
   display: grid;
