@@ -17,54 +17,49 @@
 @media(max-width:850px){.catalog-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:550px){.catalog-hero{padding:46px 0 33px}.catalog-grid{grid-template-columns:1fr}.catalog-card{min-height:200px}.catalog-foot{flex-wrap:wrap}}
 
 
-/* Learning Path: responsive day layout */
-.journey-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-}
 
-.journey-card {
-  min-width: 0;
-  width: 100%;
-  overflow: hidden;
-}
-
+/* Balanced Learning Path day buttons */
 .days-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(24px, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px;
   width: 100%;
   min-width: 0;
+  margin-top: 16px;
 }
 
 .mini-day {
   width: 100%;
   min-width: 0;
-  height: 32px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 10px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
   box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.shell,
-.main,
-.content {
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+.journey-card {
   min-width: 0;
-  max-width: 100%;
+  padding: 24px;
+  box-sizing: border-box;
 }
 
 @media (max-width: 760px) {
   .journey-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: 1fr;
   }
 
-  .journey-card {
-    padding: 14px;
+  .days-strip {
+    gap: 7px;
   }
 }
