@@ -561,7 +561,52 @@ const sqlPracticeBank: SQLExercise[] = [
 ];
 
 function SQLPractice({ dayNumber, onComplete }: { dayNumber: number; onComplete: (score: number, total: number) => void }) {
-  const exercises = useMemo(() => sqlPracticeBank.filter((exercise) => exercise.day === dayNumber), [dayNumber]);
+  const exercises = useMemo(() => {
+    const base = sqlPracticeBank.find((exercise) => exercise.day === dayNumber);
+    if (!base) return [];
+
+    // Each day contains five distinct tasks: the day's core query plus four
+    // new result-shaping challenges built around that day's SQL skill.
+    const coreQuery = base.answer.trim().replace(/;\s*$/, "");
+    const resultQuery = (outerSelect: string) => `${outerSelect} (\n${coreQuery}\n) AS practice_result;`;
+
+    const additional: SQLExercise[] = [
+      {
+        day: dayNumber,
+        title: `${base.title} — count the results`,
+        prompt: `Build on today's task: place your completed query inside a subquery and return only the number of rows it produces, using the alias result_count.`,
+        starter: `SELECT COUNT(*) AS result_count\nFROM (\n  ${coreQuery}\n) AS practice_result;`,
+        answer: resultQuery("SELECT COUNT(*) AS result_count FROM"),
+        explanation: `The original Day ${dayNumber} query runs as an inner query. COUNT(*) in the outer query counts the rows returned by that result.`,
+      },
+      {
+        day: dayNumber,
+        title: `${base.title} — show the first five results`,
+        prompt: `Build on today's task: use your completed query as a subquery and return no more than five rows from its result.`,
+        starter: `SELECT *\nFROM (\n  ${coreQuery}\n) AS practice_result\nLIMIT 5;`,
+        answer: resultQuery("SELECT * FROM") .replace(/;$/, " LIMIT 5;"),
+        explanation: `The inner query performs today's analysis. LIMIT 5 restricts the final output to at most five rows.`,
+      },
+      {
+        day: dayNumber,
+        title: `${base.title} — remove duplicate output rows`,
+        prompt: `Build on today's task: wrap your completed query in an outer SELECT DISTINCT so the final result contains only unique rows.`,
+        starter: `SELECT DISTINCT *\nFROM (\n  ${coreQuery}\n) AS practice_result;`,
+        answer: resultQuery("SELECT DISTINCT * FROM"),
+        explanation: `The inner query completes today's task. DISTINCT in the outer query removes duplicate rows from its output.`,
+      },
+      {
+        day: dayNumber,
+        title: `${base.title} — sort the final results`,
+        prompt: `Build on today's task: wrap your completed query in an outer query and sort the final result by its first output column in ascending order.`,
+        starter: `SELECT *\nFROM (\n  ${coreQuery}\n) AS practice_result\nORDER BY 1 ASC;`,
+        answer: resultQuery("SELECT * FROM").replace(/;$/, " ORDER BY 1 ASC;"),
+        explanation: `The inner query performs today's analysis. ORDER BY 1 ASC sorts the final rows by the first selected output column.`,
+      },
+    ];
+
+    return [base, ...additional];
+  }, [dayNumber]);
   const [index, setIndex] = useState(0);
   const [query, setQuery] = useState("");
   const [checked, setChecked] = useState(false);
