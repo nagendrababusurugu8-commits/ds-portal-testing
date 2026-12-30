@@ -464,6 +464,81 @@ function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string
   );
 }
 
+type SQLExercise = { day: number; title: string; prompt: string; starter: string; answer: string; explanation: string };
+
+const sqlPracticeBank: SQLExercise[] = [
+  { day: 1, title: "Select customer names", prompt: "Zenvo Mart wants a list of customer names. Write a query that returns only the customer_name column from the customers table.", starter: "SELECT customer_name\nFROM customers;", answer: "SELECT customer_name FROM customers;", explanation: "SELECT chooses the column and FROM identifies the table. Start by requesting only the field needed." },
+  { day: 2, title: "Filter orders by city", prompt: "Show all orders placed by customers in Hyderabad. The orders table contains order_id, customer_id, city and total_amount. Return every column for matching rows.", starter: "SELECT *\nFROM orders\nWHERE ...;", answer: "SELECT * FROM orders WHERE city = 'Hyderabad';", explanation: "WHERE filters rows. Text values such as Hyderabad must be enclosed in single quotes." },
+  { day: 3, title: "Use two conditions", prompt: "Find orders from Hyderabad with a total amount greater than 5000. Both conditions must be true.", starter: "SELECT *\nFROM orders\nWHERE ...;", answer: "SELECT * FROM orders WHERE city = 'Hyderabad' AND total_amount > 5000;", explanation: "AND keeps only rows that satisfy both the city and amount conditions." },
+  { day: 4, title: "Filter a list of cities", prompt: "Return orders from either Hyderabad or Pune using the IN operator.", starter: "SELECT *\nFROM orders\nWHERE ...;", answer: "SELECT * FROM orders WHERE city IN ('Hyderabad', 'Pune');", explanation: "IN checks a column against a list of allowed values." },
+  { day: 5, title: "Find undelivered orders", prompt: "Find orders that do not yet have a delivery date. The delivery_date column is NULL for these orders.", starter: "SELECT *\nFROM orders\nWHERE ...;", answer: "SELECT * FROM orders WHERE delivery_date IS NULL;", explanation: "Use IS NULL to find missing values. Do not use = NULL." },
+  { day: 6, title: "Sort the largest orders", prompt: "Show the five highest-value orders first. Return order_id and total_amount only.", starter: "SELECT order_id, total_amount\nFROM orders\n...;", answer: "SELECT order_id, total_amount FROM orders ORDER BY total_amount DESC LIMIT 5;", explanation: "ORDER BY total_amount DESC sorts from highest to lowest. LIMIT 5 returns only five rows." },
+  { day: 7, title: "Give a column an alias", prompt: "Return order_id and total_amount, but display total_amount with the result heading order_value.", starter: "SELECT order_id, ...\nFROM orders;", answer: "SELECT order_id, total_amount AS order_value FROM orders;", explanation: "AS assigns a readable temporary name to a result column." },
+  { day: 8, title: "Calculate total revenue", prompt: "Calculate the total revenue from all orders. Name the result total_revenue.", starter: "SELECT ...\nFROM orders;", answer: "SELECT SUM(total_amount) AS total_revenue FROM orders;", explanation: "SUM adds the values in a numeric column. The alias makes the output easier to understand." },
+  { day: 9, title: "Revenue by city", prompt: "Calculate total order revenue for each city. Return city and total_revenue, with one row per city.", starter: "SELECT city, ...\nFROM orders\n...;", answer: "SELECT city, SUM(total_amount) AS total_revenue FROM orders GROUP BY city;", explanation: "GROUP BY creates one group for each city, and SUM calculates revenue within each group." },
+  { day: 10, title: "Filter grouped results", prompt: "Show only cities whose total order revenue is greater than 100000.", starter: "SELECT city, SUM(total_amount) AS total_revenue\nFROM orders\nGROUP BY city\n...;", answer: "SELECT city, SUM(total_amount) AS total_revenue FROM orders GROUP BY city HAVING SUM(total_amount) > 100000;", explanation: "HAVING filters groups after aggregation. WHERE is used to filter individual rows before grouping." },
+  { day: 11, title: "Count unique customers", prompt: "Count how many different customers have placed orders. Name the result unique_customers.", starter: "SELECT ...\nFROM orders;", answer: "SELECT COUNT(DISTINCT customer_id) AS unique_customers FROM orders;", explanation: "COUNT(DISTINCT customer_id) counts each non-NULL customer ID once." },
+  { day: 12, title: "Count orders by status", prompt: "Count the number of orders for each status. Return status and order_count.", starter: "SELECT status, ...\nFROM orders\n...;", answer: "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status;", explanation: "COUNT(*) counts rows in each status group, including rows where other columns are NULL." },
+  { day: 13, title: "Join orders to customers", prompt: "Show each order ID with the customer's name. Match orders.customer_id with customers.customer_id.", starter: "SELECT o.order_id, c.customer_name\nFROM orders o\n...;", answer: "SELECT o.order_id, c.customer_name FROM orders o INNER JOIN customers c ON o.customer_id = c.customer_id;", explanation: "INNER JOIN returns orders that have a matching customer record. The ON clause defines the matching keys." },
+  { day: 14, title: "Keep customers with no orders", prompt: "List every customer and any matching order ID. Customers who have never placed an order must still appear.", starter: "SELECT c.customer_id, c.customer_name, o.order_id\nFROM customers c\n...;", answer: "SELECT c.customer_id, c.customer_name, o.order_id FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id;", explanation: "LEFT JOIN keeps every row from customers and fills order columns with NULL when no order matches." },
+  { day: 15, title: "Find customers with more than two orders", prompt: "Return customer IDs and their order counts, but only include customers with more than two orders.", starter: "SELECT customer_id, COUNT(*) AS order_count\nFROM orders\nGROUP BY customer_id\n...;", answer: "SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id HAVING COUNT(*) > 2;", explanation: "Group orders by customer, count each group, then use HAVING to keep groups with more than two rows." },
+  { day: 16, title: "Find orders above average", prompt: "Return orders whose total_amount is greater than the average order amount. Use a subquery to calculate the average.", starter: "SELECT *\nFROM orders\nWHERE ...;", answer: "SELECT * FROM orders WHERE total_amount > (SELECT AVG(total_amount) FROM orders);", explanation: "The inner query calculates the average order amount. The outer query returns orders above that value." },
+  { day: 17, title: "Find customers who have ordered", prompt: "Return customer IDs and names for customers who have at least one order. Use EXISTS.", starter: "SELECT c.customer_id, c.customer_name\nFROM customers c\nWHERE ...;", answer: "SELECT c.customer_id, c.customer_name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);", explanation: "EXISTS checks whether the subquery finds at least one matching order for each customer." },
+  { day: 18, title: "Build a revenue CTE", prompt: "Use a CTE named city_sales to calculate total revenue by city, then return cities with revenue above 100000.", starter: "WITH city_sales AS (\n  ...\n)\nSELECT *\nFROM city_sales\n...;", answer: "WITH city_sales AS (SELECT city, SUM(total_amount) AS total_revenue FROM orders GROUP BY city) SELECT * FROM city_sales WHERE total_revenue > 100000;", explanation: "A CTE names an intermediate result. The outer query can filter the grouped city revenue without repeating the aggregation." },
+  { day: 21, title: "Investigate revenue by category", prompt: "Join orders to order_items and products, then calculate revenue by product category. Assume order_items has order_id, product_id and quantity; products has product_id, category and price.", starter: "SELECT p.category, ...\nFROM orders o\nJOIN order_items oi ON ...\nJOIN products p ON ...\nGROUP BY ...;", answer: "SELECT p.category, SUM(oi.quantity * p.price) AS revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id GROUP BY p.category;", explanation: "Join each order item to its product, calculate item revenue as quantity multiplied by price, and group the result by category." },
+  { day: 22, title: "Segment orders with CASE", prompt: "Label each order as 'Large' when total_amount is at least 5000 and 'Standard' otherwise. Return order_id and the label as order_size.", starter: "SELECT order_id,\n  CASE ...\nEND AS order_size\nFROM orders;", answer: "SELECT order_id, CASE WHEN total_amount >= 5000 THEN 'Large' ELSE 'Standard' END AS order_size FROM orders;", explanation: "CASE WHEN creates a value based on a condition. Put the threshold in the WHEN condition and provide an ELSE fallback." },
+  { day: 23, title: "Use a multi-step CTE", prompt: "Create a CTE named customer_sales that calculates total spend per customer, then return customers whose spend is above 20000.", starter: "WITH customer_sales AS (\n  ...\n)\nSELECT * FROM customer_sales\n...;", answer: "WITH customer_sales AS (SELECT customer_id, SUM(total_amount) AS total_spend FROM orders GROUP BY customer_id) SELECT * FROM customer_sales WHERE total_spend > 20000;", explanation: "The CTE first calculates customer-level spend. The outer query filters the named result." },
+  { day: 24, title: "Rank products within categories", prompt: "Rank products by price within each category, with the most expensive product ranked first. Return product_id, category, price and product_rank.", starter: "SELECT product_id, category, price,\n  ... AS product_rank\nFROM products;", answer: "SELECT product_id, category, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) AS product_rank FROM products;", explanation: "PARTITION BY restarts ranking for each category. ORDER BY price DESC puts the highest-priced product first." },
+  { day: 25, title: "Compare monthly revenue", prompt: "Assume a monthly_sales table with month_start and revenue. Return each month, revenue and the previous month's revenue using LAG.", starter: "SELECT month_start, revenue,\n  ... AS previous_revenue\nFROM monthly_sales\n...;", answer: "SELECT month_start, revenue, LAG(revenue) OVER (ORDER BY month_start) AS previous_revenue FROM monthly_sales ORDER BY month_start;", explanation: "LAG reads a value from the previous row in the ordered window. Ordering by month_start makes the comparison chronological." },
+  { day: 26, title: "Read only required columns", prompt: "Write an efficient query that returns order_id and total_amount for orders above 5000. Do not use SELECT *.", starter: "SELECT ...\nFROM orders\nWHERE ...;", answer: "SELECT order_id, total_amount FROM orders WHERE total_amount > 5000;", explanation: "Selecting only required columns reduces unnecessary data transfer and makes the result easier to inspect." },
+  { day: 28, title: "Calculate customer first-order dates", prompt: "Return each customer ID and their first order date. Use MIN and GROUP BY.", starter: "SELECT customer_id, ...\nFROM orders\n...;", answer: "SELECT customer_id, MIN(order_date) AS first_order_date FROM orders GROUP BY customer_id;", explanation: "MIN finds the earliest order date within each customer group. This is a useful first step for cohort analysis." }
+];
+
+function SQLPractice({ dayNumber, onComplete }: { dayNumber: number; onComplete: (score: number, total: number) => void }) {
+  const exercises = useMemo(() => sqlPracticeBank.filter((exercise) => exercise.day <= dayNumber), [dayNumber]);
+  const [index, setIndex] = useState(0);
+  const [query, setQuery] = useState("");
+  const [checked, setChecked] = useState(false);
+  const [correct, setCorrect] = useState(false);
+  const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const current = exercises[index];
+  const normalize = (value: string) => value.trim().replace(/;\s*$/, "").replace(/\s+/g, " ").toLowerCase();
+
+  function checkAnswer() {
+    if (!current || checked || !query.trim()) return;
+    const isCorrect = normalize(query) === normalize(current.answer);
+    setCorrect(isCorrect);
+    setChecked(true);
+    if (isCorrect) setScore((value) => value + 1);
+  }
+  function nextExercise() {
+    if (!checked) return;
+    if (index < exercises.length - 1) {
+      setIndex((value) => value + 1);
+      setQuery(""); setChecked(false); setCorrect(false);
+    } else {
+      setFinished(true);
+      onComplete(score, exercises.length);
+    }
+  }
+  function restart() {
+    setIndex(0); setQuery(""); setChecked(false); setCorrect(false); setScore(0); setFinished(false);
+  }
+
+  if (!current) return <section className="sql-practice"><h2>SQL Practice</h2><p>No SQL practice exercises are available for this day yet.</p></section>;
+  return <section className="sql-practice">
+    <div className="sql-practice-heading"><div><span className="sql-eyebrow">HANDS-ON SQL WORKBOOK · DAY {dayNumber}</span><h2>Write the SQL query</h2><p>Practice builds cumulatively: today's set includes SQL skills introduced on earlier course days.</p></div><span className="sql-counter">{finished ? exercises.length : index + 1} / {exercises.length}</span></div>
+    {finished ? <div className="sql-result"><strong>{score} / {exercises.length}</strong><span>queries matched the expected answers</span><p>Your SQL practice has been submitted. Review any incorrect answers and keep practising.</p><button type="button" className="day-secondary-btn" onClick={restart}>Review practice again</button></div> : <>
+      <div className="sql-progress"><div style={{ width: `${((index + (checked ? 1 : 0)) / exercises.length) * 100}%` }} /></div>
+      <div className="sql-task-card"><span className="sql-task-day">COURSE DAY {current.day} SKILL</span><h3>{current.title}</h3><p>{current.prompt}</p></div>
+      <div className="sql-editor-card"><div className="sql-editor-top"><span>SQL EDITOR</span><span>PostgreSQL · Zenvo Mart sample database</span></div><textarea spellCheck={false} aria-label="Write your SQL query" value={query} onChange={(event) => { setQuery(event.target.value); setChecked(false); setCorrect(false); }} placeholder={current.starter} disabled={checked} /><div className="sql-editor-actions"><button type="button" className="day-secondary-btn" onClick={() => setQuery(current.starter)} disabled={checked}>Use starter query</button><button type="button" className="day-primary-btn" onClick={checkAnswer} disabled={!query.trim() || checked}>Check Answer <Check size={16}/></button></div></div>
+      {checked && <div className={`sql-feedback ${correct ? "sql-correct" : "sql-incorrect"}`}><b>{correct ? "Correct query!" : "Not quite — compare with the correct query."}</b><p>{current.explanation}</p><span>Expected query</span><pre>{current.answer}</pre></div>}
+      <div className="sql-footer"><span>Score: {score} / {index + (checked ? 1 : 0)} checked</span><button type="button" className="day-primary-btn" onClick={nextExercise} disabled={!checked}>{index === exercises.length - 1 ? "Finish Practice and Save" : "Next SQL Exercise"} <ArrowRight size={16}/></button></div>
+    </>}
+  </section>;
+}
+
 export default function DayPlayer() {
   const params = useParams<{ day: string }>();
   const n = Math.max(1, Math.min(90, Number(params.day) || 1));
@@ -493,61 +568,17 @@ export default function DayPlayer() {
       ...topic, slideTitle: slide.title, slideNumber, topicNumber, sourceDay: n
     }))
   ), [daySlides, n]);
-  // Practice is cumulative: Day N draws from every lesson topic taught on Days 1…N.
-  // Learn, MCQ Test and Reflect continue to use only the current day's lesson.
-  const cumulativePracticeTopics = useMemo<Topic[]>(() => {
-    const collected: Topic[] = [];
-    for (let dayNumber = 1; dayNumber <= n; dayNumber += 1) {
-      const dayLesson = (lessons as Record<number, Lesson>)[dayNumber];
-      const sourceSlides: LessonSlide[] = dayNumber === 1
-        ? dayOneDetailedSlides
-        : dayNumber === 7
-          ? projectSlides
-          : (dayLesson?.slides ?? []).map((rawSlide: any, slideIndex: number) => ({
-              title: typeof rawSlide === "string" ? `Day ${dayNumber} Topic ${slideIndex + 1}` : (typeof rawSlide?.title === "string" ? rawSlide.title : `Day ${dayNumber} Slide ${slideIndex + 1}`),
-              topics: typeof rawSlide === "string"
-                ? [{ heading: rawSlide, explanation: dayLesson?.introduction || dayLesson?.task || dayLesson?.title || "Review this course concept.", example: dayLesson?.task || dayLesson?.title || rawSlide }]
-                : (Array.isArray(rawSlide?.topics)
-                    ? rawSlide.topics.map((rawTopic: any) => typeof rawTopic === "string"
-                        ? { heading: rawTopic, explanation: dayLesson?.introduction || dayLesson?.task || dayLesson?.title || "Review this course concept.", example: dayLesson?.task || dayLesson?.title || rawTopic }
-                        : rawTopic)
-                    : [])
-            }));
-      sourceSlides.forEach((sourceSlide) => {
-        sourceSlide.topics.forEach((topic: any) => {
-          if (topic && typeof topic.heading === "string") {
-            collected.push({
-              heading: topic.heading,
-              explanation: typeof topic.explanation === "string" && topic.explanation.trim()
-                ? topic.explanation
-                : dayLesson?.introduction || dayLesson?.title || "Review this course concept.",
-              example: typeof topic.example === "string" && topic.example.trim()
-                ? topic.example
-                : dayLesson?.task || dayLesson?.title || topic.heading,
-              sourceSlideTitle: sourceSlide.title,
-              sourceDay: dayNumber
-            });
-          }
-        });
-      });
-    }
-    return collected;
-  }, [n]);
-  const practiceQuestions = useMemo(() => buildTopicQuestions(cumulativePracticeTopics, "practice", n), [cumulativePracticeTopics, n]);
-  // Keep Reflect questions distinct from both Practice and the day's MCQ Test.
-  // Compare normalized question text so punctuation/case differences cannot create duplicates.
+  // Reflect remains an MCQ section and is kept distinct from the day's MCQ Test.
   const reflectQuestions = useMemo(() => {
     const normalizeQuestion = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const usedQuestions = new Set(
-      [...practiceQuestions, ...quizQuestions].map((question) => normalizeQuestion(question.question))
-    );
+    const usedQuestions = new Set(quizQuestions.map((question) => normalizeQuestion(question.question)));
     return buildTopicQuestions(allTopics, "reflect", n).filter((question) => {
       const key = normalizeQuestion(question.question);
       if (!key || usedQuestions.has(key)) return false;
       usedQuestions.add(key);
       return true;
     });
-  }, [allTopics, n, practiceQuestions, quizQuestions]);
+  }, [allTopics, n, quizQuestions]);
 
   const [section, setSection] = useState("Learn");
   const [slideIndex, setSlideIndex] = useState(0);
@@ -786,7 +817,7 @@ useEffect(() => {
       ? "What is the strongest insight in your dashboard? What action would you take based on it?"
       : lesson?.reflection ?? "What concept did you learn today? Give one practical example.";
 
-  async function savePracticeMcqs(score: number) {
+  async function savePracticeQueries(score: number, total: number) {
     if (saving) return;
     if (practiceAwarded) { setSection("MCQ Test"); return; }
     setSaving(true); setSaveMessage("");
@@ -796,19 +827,19 @@ useEffect(() => {
         body: JSON.stringify({
           day: n,
           action: "practice",
-          taskResponse: `Completed all ${practiceQuestions.length} Practice MCQs. Score: ${score}/${practiceQuestions.length}.`
+          taskResponse: `Completed ${total} cumulative SQL query-writing exercises. Correct: ${score}/${total}.`
         })
       });
-      if (!response.ok) throw new Error("Practice MCQ progress could not be saved.");
+      if (!response.ok) throw new Error("SQL Practice progress could not be saved.");
       const data = await response.json();
       const value = Number(data.progress?.practice_xp_earned ?? 50);
       setPracticeXp(value);
       setEarnedXp(Number(data.progress?.xp_earned ?? value + quizXp));
       setPracticeAwarded(true);
       setPracticeCompleted(true);
-      setSaveMessage(`Practice MCQs saved. You earned ${value} XP.`);
+      setSaveMessage(`SQL Practice saved. You earned ${value} XP.`);
       setSection("MCQ Test");
-    } catch { setSaveMessage("Practice MCQs could not be saved. Please try again."); }
+    } catch { setSaveMessage("SQL Practice could not be saved. Please try again."); }
     finally { setSaving(false); }
   }
 
@@ -1007,13 +1038,9 @@ useEffect(() => {
               )}
             </div>}
 
-            {section === "Practice" && <div className="practice-mcqs-only">
-              <SectionKnowledgeCheck
-                title="PRACTICE MCQs"
-                questions={practiceQuestions}
-                onComplete={(score) => { void savePracticeMcqs(score); }}
-              />
-              {saving && <p className="save-status">Saving Practice MCQ completion...</p>}
+            {section === "Practice" && <div className="sql-practice-wrap">
+              <SQLPractice dayNumber={n} onComplete={(score, total) => { void savePracticeQueries(score, total); }} />
+              {saving && <p className="save-status">Saving SQL Practice completion...</p>}
               {saveMessage && <p className="save-status">{saveMessage}</p>}
             </div>}
 
@@ -1053,7 +1080,8 @@ useEffect(() => {
         .day-content{max-width:1450px;margin:auto;padding:34px clamp(18px,4vw,58px) 55px}.day-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:275px;padding:34px 42px;border:1px solid #244879;border-radius:26px;background:linear-gradient(115deg,#0d2b59 0%,#123d78 48%,#312e81 100%);box-shadow:0 24px 70px #020b1b66}.day-hero-copy{position:relative;z-index:2;max-width:680px}.day-eyebrow,.day-kicker{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#8ddcff}.day-xp{display:inline-flex;align-items:center;gap:6px;margin-top:17px;padding:7px 11px;border-radius:30px;background:#ffffff14;border:1px solid #ffffff25;color:#c7eaff;font-size:11px;font-weight:800}.day-hero h1{font-size:clamp(30px,4vw,48px);letter-spacing:-1.7px;line-height:1.08;margin:13px 0 9px;color:#fff}.day-hero p{margin:0;color:#c2d5f1;font-size:13px;line-height:1.65}.hero-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:#c5d8f3;font-size:11px}.hero-meta span{display:flex;align-items:center;gap:7px}.day-hero-art{position:relative;width:260px;height:210px;display:grid;place-items:center;flex:none}.hero-art-orbit{position:absolute;border:1px solid #a5d9ff3d;border-radius:50%}.orbit-a{width:190px;height:190px}.orbit-b{width:145px;height:145px;border-style:dashed}.hero-art-icon{width:112px;height:112px;display:grid;place-items:center;border-radius:30px;background:linear-gradient(145deg,#4cc8fa,#6668e9);color:#fff;box-shadow:0 18px 45px #030b245e;transform:rotate(-7deg)}.art-spark{position:absolute;color:#a9e7ff;font-size:27px}.spark-a{top:15px;right:25px}.spark-b{bottom:15px;left:28px}
         .journey-section{margin-top:30px}.day-section-heading,.workspace-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:15px}.day-section-heading h2,.workspace-heading h2{font-size:21px;letter-spacing:-.5px;margin:6px 0 4px;color:#f3f7ff}.day-section-heading p{margin:0;color:#9eb3d4;font-size:12px}.journey-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.journey-step{min-width:0;display:flex;align-items:center;gap:11px;padding:15px 13px;text-align:left;border:1px solid #203a62;border-radius:16px;background:linear-gradient(145deg,#0c2040,#0a1a35);color:#eaf1ff;cursor:pointer;transition:.2s}.journey-step:hover,.journey-step.selected{border-color:#3b82f6;background:linear-gradient(145deg,#123568,#142b5a);transform:translateY(-2px)}.step-number{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:11px;background:#17345f;color:#8bdcff;font-size:11px;font-weight:900}.journey-step.visited .step-number{background:#0e725e;color:#a9ffe0}.step-copy{min-width:0;display:grid;gap:4px}.step-copy b{font-size:12px}.step-copy small{font-size:9px;color:#9eb3d4}.step-arrow{margin-left:auto;color:#7396c7;flex:none}
         .lesson-workspace{margin-top:31px;padding:23px;border:1px solid #1e3a63;border-radius:23px;background:linear-gradient(145deg,#0b1d39,#09182f);box-shadow:0 20px 55px #020a1c55}.workspace-heading{align-items:center}.workspace-heading h2{font-size:22px}.workspace-progress,.quiz-progress{height:5px;border-radius:20px;background:#1a3154;overflow:hidden;margin:15px 0 20px}.workspace-progress>div,.quiz-progress>div{height:100%;border-radius:20px;background:linear-gradient(90deg,#38bdf8,#6366f1);transition:width .25s}.slide-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.72fr);gap:16px}.slide-main-card,.slide-visual-card,.quiz-card,.reflect-answer{border:1px solid #203b64;border-radius:19px;background:#0d2142}.slide-main-card{padding:22px}.slide-title-row{display:flex;justify-content:space-between;align-items:center}.slide-label{font-size:9px;letter-spacing:1.4px;color:#72d5ff;font-weight:900}.slide-mini-progress{font-size:10px;color:#91a9ce}.slide-main-card>h2{font-size:25px;letter-spacing:-.7px;margin:13px 0 18px;color:white}.topic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.topic-card{min-width:0;padding:15px;border:1px solid #29466f;border-radius:15px;background:linear-gradient(160deg,#102a50,#0c1e3b)}.topic-top{display:flex;align-items:center;justify-content:space-between}.topic-number{font-size:8px;font-weight:900;letter-spacing:1.1px;color:#80d9ff}.topic-icon,.info-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#183e6c;color:#83ddff}.topic-card h3{font-size:15px;margin:12px 0 8px;color:#f4f8ff}.topic-card>p{font-size:11px;line-height:1.7;color:#b5c7e1;min-height:76px;margin:0}.example-box{margin-top:13px;padding:11px;border-left:2px solid #38bdf8;border-radius:0 10px 10px 0;background:#142e53;display:grid;gap:5px}.example-box b{font-size:9px;color:#8ddcff;text-transform:uppercase;letter-spacing:1px}.example-box span{font-size:10px;line-height:1.55;color:#d3e1f5}.slide-controls,.quiz-controls{display:flex;justify-content:space-between;gap:10px;margin-top:20px}.day-primary-btn,.day-secondary-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:11px;font-size:11px;font-weight:800;text-decoration:none;transition:.18s;cursor:pointer}.day-primary-btn{border:1px solid #438ee8;background:linear-gradient(110deg,#1679c9,#5459d8);color:white;box-shadow:0 7px 18px #06132d66}.day-primary-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}.day-primary-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}.day-secondary-btn{border:1px solid #355276;background:#102544;color:#c4d5ed}.day-secondary-btn:hover{border-color:#5a8bc7;background:#15315a}.day-secondary-btn:disabled{opacity:.4;cursor:not-allowed}.slide-visual-card{overflow:hidden;display:flex;flex-direction:column}.visual-image-wrap{height:235px;position:relative;overflow:hidden;background:#142c4d}.visual-image-wrap img,.practice-image img{width:100%;height:100%;object-fit:cover;display:block}.visual-caption{padding:17px}.visual-caption>span{font-size:8px;letter-spacing:1.2px;color:#72d5ff;font-weight:900}.visual-caption h3{font-size:15px;margin:8px 0 5px;color:#f3f7ff}.visual-caption p{font-size:10px;line-height:1.6;color:#9eb3d4;margin:0 0 9px}.watch-out{padding:10px;border-radius:9px;background:#142f54}.watch-out b{color:#8ddcff}.slide-dots{display:flex;gap:7px;padding:0 17px 17px;margin-top:auto}.slide-dots button{width:21px;height:5px;padding:0;border:0;border-radius:20px;background:#365276;cursor:pointer}.slide-dots button.active{width:38px;background:#38bdf8}
-        .practice-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);gap:16px}.practice-story{padding:22px;border:1px solid #203b64;border-radius:18px;background:#0d2142}.story-label{display:inline-flex;align-items:center;gap:7px;color:#85dcff;font-size:9px;font-weight:900;letter-spacing:1.2px}.practice-story h2,.reflect-copy h2{font-size:24px;color:#fff;margin:13px 0 8px}.practice-story>p,.reflect-copy>p{font-size:12px;line-height:1.7;color:#b4c6e0;margin:0;max-width:680px}.practice-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.practice-info-grid article{padding:14px;border:1px solid #29466f;border-radius:14px;background:#10284b}.practice-info-grid h3{font-size:12px;color:#f0f6ff;margin:10px 0 6px}.practice-info-grid p{font-size:10px;line-height:1.6;color:#a9bedc;margin:0}.practice-response{margin:18px 0;padding:16px;border:1px solid #29466f;border-radius:14px;background:#10284b}.practice-response h3{margin:0 0 7px;color:#f0f6ff;font-size:14px}.practice-response p,.task-instruction{margin:0 0 12px;color:#a9bedc;font-size:10px;line-height:1.7}.practice-response textarea,.reflect-answer textarea{width:100%;resize:vertical;min-height:150px;border:1px solid #345276;border-radius:12px;background:#081a34;color:#f2f7ff;padding:13px;font:inherit;font-size:11px;line-height:1.7;outline:none}.practice-response textarea:focus,.reflect-answer textarea:focus{border-color:#48a9ef;box-shadow:0 0 0 3px #38bdf822}.practice-response textarea::placeholder,.reflect-answer textarea::placeholder{color:#7088aa}.practice-image{min-height:300px;position:relative;overflow:hidden;border:1px solid #29466f;border-radius:18px;background:#122849}.practice-image>div{position:absolute;bottom:17px;left:17px;display:grid;gap:5px}.practice-image b{font-size:14px;color:white}.practice-image span{font-size:10px;color:#c2d8f5}.quiz-card{max-width:820px;margin:0 auto;padding:23px}.quiz-top{display:flex;justify-content:space-between;color:#82d9ff;font-size:9px;font-weight:900;letter-spacing:1.2px}.quiz-score{color:#b4c7e4;letter-spacing:0}.quiz-card h2{font-size:21px;line-height:1.4;color:white;margin:22px 0}.quiz-options{display:grid;gap:9px}.quiz-option{width:100%;display:flex;align-items:center;gap:11px;padding:13px;text-align:left;border:1px solid #2a476e;border-radius:12px;background:#102747;color:#d9e6f8;font-size:11px;cursor:pointer}.quiz-option>span{width:25px;height:25px;display:grid;place-items:center;flex:none;border-radius:8px;background:#1b3b64;color:#8edcff;font-size:10px;font-weight:900}.quiz-option.chosen{border-color:#4da8f5;background:#14365e}.quiz-option.correct{border-color:#26b889;background:#103d3b}.quiz-option.incorrect{border-color:#df777d;background:#422632}.quiz-option svg{margin-left:auto;color:#79f0c6}.answer-feedback{margin-top:15px;padding:13px;border-radius:11px;font-size:11px}.answer-feedback p{margin:5px 0 0;line-height:1.6}.answer-feedback.right{background:#103c37;color:#a8f5dc}.answer-feedback.try-again{background:#3c2c36;color:#ffd2cf}.quiz-controls{justify-content:flex-end}
+        .practice-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);gap:16px}.practice-story{padding:22px;border:1px solid #203b64;border-radius:18px;background:#0d2142}.story-label{display:inline-flex;align-items:center;gap:7px;color:#85dcff;font-size:9px;font-weight:900;letter-spacing:1.2px}.practice-story h2,.reflect-copy h2{font-size:24px;color:#fff;margin:13px 0 8px}.practice-story>p,.reflect-copy>p{font-size:12px;line-height:1.7;color:#b4c6e0;margin:0;max-width:680px}.practice-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.practice-info-grid article{padding:14px;border:1px solid #29466f;border-radius:14px;background:#10284b}.practice-info-grid h3{font-size:12px;color:#f0f6ff;margin:10px 0 6px}.practice-info-grid p{font-size:10px;line-height:1.6;color:#a9bedc;margin:0}.practice-response{margin:18px 0;padding:16px;border:1px solid #29466f;border-radius:14px;background:#10284b}.practice-response h3{margin:0 0 7px;color:#f0f6ff;font-size:14px}.practice-response p,.task-instruction{margin:0 0 12px;color:#a9bedc;font-size:10px;line-height:1.7}.practice-response textarea,.reflect-answer textarea{width:100%;resize:vertical;min-height:150px;border:1px solid #345276;border-radius:12px;background:#081a34;color:#f2f7ff;padding:13px;font:inherit;font-size:11px;line-height:1.7;outline:none}.practice-response textarea:focus,.reflect-answer textarea:focus{border-color:#48a9ef;box-shadow:0 0 0 3px #38bdf822}.practice-response textarea::placeholder,.reflect-answer textarea::placeholder{color:#7088aa}.practice-image{min-height:300px;position:relative;overflow:hidden;border:1px solid #29466f;border-radius:18px;background:#122849}.practice-image>div{position:absolute;bottom:17px;left:17px;display:grid;gap:5px}.practice-image b{font-size:14px;color:white}.practice-image span{font-size:10px;color:#c2d8f5}        .sql-practice-wrap{max-width:1000px;margin:0 auto}.sql-practice{padding:24px;border:1px solid #d7e3ef;border-radius:20px;background:#fff;color:#18324b;box-shadow:0 12px 30px #8fa8c018}.sql-practice-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.sql-eyebrow,.sql-task-day{font-size:9px;letter-spacing:1.3px;font-weight:900;color:#1675b8}.sql-practice-heading h2{font-size:25px;color:#153451;margin:9px 0 6px}.sql-practice-heading p{font-size:12px;line-height:1.6;color:#58718b;margin:0;max-width:680px}.sql-counter{padding:8px 12px;border-radius:20px;background:#e8f3fd;color:#17679f;font-size:12px;font-weight:800;white-space:nowrap}.sql-progress{height:6px;border-radius:20px;background:#e5edf5;overflow:hidden;margin:20px 0}.sql-progress>div{height:100%;border-radius:20px;background:linear-gradient(90deg,#2494d0,#5968d8);transition:width .2s}.sql-task-card{padding:18px;border:1px solid #d9e7f3;border-radius:15px;background:#f4f9fe}.sql-task-card h3{font-size:17px;color:#183b5a;margin:8px 0}.sql-task-card p{font-size:13px;line-height:1.7;color:#405b75;margin:0}.sql-editor-card{margin-top:15px;padding:15px;border:1px solid #d6e2ed;border-radius:15px;background:#f9fbfd}.sql-editor-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;color:#54708b;font-size:9px;letter-spacing:1px;font-weight:900}.sql-editor-card textarea{display:block;width:100%;min-height:155px;resize:vertical;border:1px solid #284969;border-radius:11px;background:#0b1c31;color:#e5f2ff;padding:15px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.7;outline:none;tab-size:2}.sql-editor-card textarea:focus{border-color:#2798dc;box-shadow:0 0 0 3px #2798dc22}.sql-editor-card textarea:disabled{opacity:1}.sql-editor-actions,.sql-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px}.sql-editor-actions button,.sql-footer button{font-size:11px}.sql-feedback{margin-top:15px;padding:15px;border:1px solid;border-radius:13px}.sql-feedback b{font-size:13px}.sql-feedback p{font-size:11px;line-height:1.6;margin:7px 0 12px}.sql-feedback span{display:block;font-size:9px;letter-spacing:1px;font-weight:900;margin-bottom:6px}.sql-feedback pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:12px;border-radius:9px;background:#0b1c31;color:#e5f2ff;font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}.sql-correct{background:#effbf6;border-color:#a8dfc5;color:#145b43}.sql-incorrect{background:#fff6f3;border-color:#f0c2b8;color:#813c31}.sql-footer{padding-top:14px;border-top:1px solid #e3ebf2;color:#58718b;font-size:11px}.sql-result{display:grid;justify-items:center;text-align:center;gap:8px;padding:35px 10px}.sql-result strong{font-size:36px;color:#176ca6}.sql-result span{font-size:12px;color:#56718b}.sql-result p{font-size:12px;color:#56718b;line-height:1.6}.sql-result button{margin-top:8px}@media(max-width:640px){.sql-practice{padding:16px}.sql-practice-heading h2{font-size:21px}.sql-editor-top{flex-direction:column;gap:5px}.sql-editor-actions,.sql-footer{align-items:stretch;flex-direction:column}.sql-editor-actions button,.sql-footer button{width:100%}}
+        .quiz-card{max-width:820px;margin:0 auto;padding:23px}.quiz-top{display:flex;justify-content:space-between;color:#82d9ff;font-size:9px;font-weight:900;letter-spacing:1.2px}.quiz-score{color:#b4c7e4;letter-spacing:0}.quiz-card h2{font-size:21px;line-height:1.4;color:white;margin:22px 0}.quiz-options{display:grid;gap:9px}.quiz-option{width:100%;display:flex;align-items:center;gap:11px;padding:13px;text-align:left;border:1px solid #2a476e;border-radius:12px;background:#102747;color:#d9e6f8;font-size:11px;cursor:pointer}.quiz-option>span{width:25px;height:25px;display:grid;place-items:center;flex:none;border-radius:8px;background:#1b3b64;color:#8edcff;font-size:10px;font-weight:900}.quiz-option.chosen{border-color:#4da8f5;background:#14365e}.quiz-option.correct{border-color:#26b889;background:#103d3b}.quiz-option.incorrect{border-color:#df777d;background:#422632}.quiz-option svg{margin-left:auto;color:#79f0c6}.answer-feedback{margin-top:15px;padding:13px;border-radius:11px;font-size:11px}.answer-feedback p{margin:5px 0 0;line-height:1.6}.answer-feedback.right{background:#103c37;color:#a8f5dc}.answer-feedback.try-again{background:#3c2c36;color:#ffd2cf}.quiz-controls{justify-content:flex-end}
         .section-knowledge-check{max-width:980px;margin:22px auto 0;padding:22px;border:1px solid #d7e3ef;border-radius:18px;background:#fff;box-shadow:0 10px 26px #8fa8c018}
         /* High-contrast answer states for the light Practice and Reflect MCQ panels. */
         .section-knowledge-check .quiz-option{background:#f7faff;border:1.5px solid #cbd8e8;color:#1d334b;font-size:14px;font-weight:600;line-height:1.55;min-height:54px}
