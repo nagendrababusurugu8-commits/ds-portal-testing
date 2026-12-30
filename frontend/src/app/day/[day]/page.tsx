@@ -565,43 +565,52 @@ function SQLPractice({ dayNumber, onComplete }: { dayNumber: number; onComplete:
     const base = sqlPracticeBank.find((exercise) => exercise.day === dayNumber);
     if (!base) return [];
 
-    // Each day contains five distinct tasks: the day's core query plus four
-    // new result-shaping challenges built around that day's SQL skill.
-    const coreQuery = base.answer.trim().replace(/;\s*$/, "");
-    const resultQuery = (outerSelect: string) => `${outerSelect} (\n${coreQuery}\n) AS practice_result;`;
+    // Keep five SQL-writing tasks per day. The core task is followed by
+    // four different query-composition tasks (CTE, row count, unique rows,
+    // and ordered output). Each task has its own prompt and expected SQL.
+    const rawCoreQuery = base.answer.trim().replace(/;\s*$/, "");
+    // CREATE VIEW is a statement, not a SELECT, so use its SELECT body for
+    // the four follow-up query-composition exercises on that day.
+    const coreQuery = rawCoreQuery.startsWith("CREATE OR REPLACE VIEW")
+      ? rawCoreQuery.replace(/^CREATE OR REPLACE VIEW\s+\w+\s+AS\s+/i, "")
+      : rawCoreQuery;
+    const cteQuery = `WITH day_result AS (\n  ${coreQuery}\n)\nSELECT *\nFROM day_result;`;
+    const countQuery = `SELECT COUNT(*) AS result_count\nFROM (\n  ${coreQuery}\n) AS day_result;`;
+    const distinctQuery = `SELECT DISTINCT *\nFROM (\n  ${coreQuery}\n) AS day_result;`;
+    const orderedQuery = `SELECT *\nFROM (\n  ${coreQuery}\n) AS day_result\nORDER BY 1 ASC;`;
 
     const additional: SQLExercise[] = [
       {
         day: dayNumber,
-        title: `${base.title} — count the results`,
-        prompt: `Build on today's task: place your completed query inside a subquery and return only the number of rows it produces, using the alias result_count.`,
-        starter: `SELECT COUNT(*) AS result_count\nFROM (\n  ${coreQuery}\n) AS practice_result;`,
-        answer: resultQuery("SELECT COUNT(*) AS result_count FROM"),
-        explanation: `The original Day ${dayNumber} query runs as an inner query. COUNT(*) in the outer query counts the rows returned by that result.`,
+        title: `Use a CTE with: ${base.title}`,
+        prompt: `Rewrite today's ${base.title.toLowerCase()} query as a common table expression named day_result. Then select every column from day_result. Keep the original query logic unchanged.`,
+        starter: `WITH day_result AS (\n  -- Place today's completed query here\n)\nSELECT *\nFROM day_result;`,
+        answer: cteQuery,
+        explanation: `A CTE named day_result stores the result of today's query temporarily. The final SELECT reads that result. This practises structuring a query without changing its original logic.`,
       },
       {
         day: dayNumber,
-        title: `${base.title} — show the first five results`,
-        prompt: `Build on today's task: use your completed query as a subquery and return no more than five rows from its result.`,
-        starter: `SELECT *\nFROM (\n  ${coreQuery}\n) AS practice_result\nLIMIT 5;`,
-        answer: resultQuery("SELECT * FROM") .replace(/;$/, " LIMIT 5;"),
-        explanation: `The inner query performs today's analysis. LIMIT 5 restricts the final output to at most five rows.`,
+        title: `Count rows from: ${base.title}`,
+        prompt: `Use today's completed query as a subquery named day_result. Return one value called result_count showing how many rows the original query produces.`,
+        starter: `SELECT COUNT(*) AS result_count\nFROM (\n  -- Place today's completed query here\n) AS day_result;`,
+        answer: countQuery,
+        explanation: `The inner query performs today's task. COUNT(*) in the outer query counts the rows returned by that query.`,
       },
       {
         day: dayNumber,
-        title: `${base.title} — remove duplicate output rows`,
-        prompt: `Build on today's task: wrap your completed query in an outer SELECT DISTINCT so the final result contains only unique rows.`,
-        starter: `SELECT DISTINCT *\nFROM (\n  ${coreQuery}\n) AS practice_result;`,
-        answer: resultQuery("SELECT DISTINCT * FROM"),
-        explanation: `The inner query completes today's task. DISTINCT in the outer query removes duplicate rows from its output.`,
+        title: `Return unique rows from: ${base.title}`,
+        prompt: `Place today's completed query inside a subquery named day_result. Return only unique complete rows from its output using SELECT DISTINCT.`,
+        starter: `SELECT DISTINCT *\nFROM (\n  -- Place today's completed query here\n) AS day_result;`,
+        answer: distinctQuery,
+        explanation: `The inner query performs today's task. DISTINCT removes duplicate complete rows from the final result.`,
       },
       {
         day: dayNumber,
-        title: `${base.title} — sort the final results`,
-        prompt: `Build on today's task: wrap your completed query in an outer query and sort the final result by its first output column in ascending order.`,
-        starter: `SELECT *\nFROM (\n  ${coreQuery}\n) AS practice_result\nORDER BY 1 ASC;`,
-        answer: resultQuery("SELECT * FROM").replace(/;$/, " ORDER BY 1 ASC;"),
-        explanation: `The inner query performs today's analysis. ORDER BY 1 ASC sorts the final rows by the first selected output column.`,
+        title: `Order the output from: ${base.title}`,
+        prompt: `Place today's completed query inside a subquery named day_result. Sort the final output by its first selected column in ascending order.`,
+        starter: `SELECT *\nFROM (\n  -- Place today's completed query here\n) AS day_result\nORDER BY 1 ASC;`,
+        answer: orderedQuery,
+        explanation: `The inner query performs today's task. ORDER BY 1 ASC sorts the final output using its first selected column, from lowest to highest or alphabetically.`,
       },
     ];
 
