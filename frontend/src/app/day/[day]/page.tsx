@@ -18,7 +18,7 @@ type Day = {
   mcqFocus: string; watchOut: string; businessBrief: string; steps: string;
   deliverable: string; quizFocus: string; minutes: number; xp: number;
 };
-type Topic = { heading: string; explanation: string; example: string; sourceSlideTitle?: string };
+type Topic = { heading: string; explanation: string; example: string; sourceSlideTitle?: string; sourceDay?: number };
 type LessonSlide = { title: string; topics: Topic[] };
 type Question = { question: string; options: string[]; answer: number; explanation: string };
 type Lesson = {
@@ -352,8 +352,13 @@ const sectionNames = ["Learn", "Practice", "MCQ Test", "Reflect"];
 function buildTopicQuestions(topics: Topic[], section: "practice" | "reflect", dayNumber: number): Question[] {
   if (topics.length < 4) return [];
   const pool = topics.filter((_, index) => section === "practice" ? index % 2 === 0 : index % 2 === 1);
-  const selectedTopics = pool.slice(0, 5);
-  if (!selectedTopics.length) return [];
+  if (!pool.length) return [];
+  // Spread questions across the available course history so early topics do not
+  // crowd out later learning as the learner progresses through the 90 days.
+  const questionCount = Math.min(section === "practice" ? 8 : 5, pool.length);
+  const selectedTopics = questionCount === pool.length
+    ? pool
+    : Array.from({ length: questionCount }, (_, index) => pool[Math.floor(index * pool.length / questionCount)]);
 
   return selectedTopics.map((topic, index) => {
     const otherHeadings = topics
@@ -370,8 +375,9 @@ function buildTopicQuestions(topics: Topic[], section: "practice" | "reflect", d
     const example = topic.example.trim();
     const explanation = topic.explanation.trim();
     const firstSentence = explanation.split(/(?<=[.!?])\s+/)[0] || explanation;
+    const sourceDay = topic.sourceDay ?? dayNumber;
     const question = section === "practice"
-      ? `Day ${dayNumber} Practice: The lesson gives this example — “${example}” Which topic does it demonstrate?`
+      ? `Day ${dayNumber} Practice · Review from Day ${sourceDay}: The lesson gives this example — “${example}” Which topic does it demonstrate?`
       : `Day ${dayNumber} Reflect: You are explaining this idea to a business manager — “${firstSentence}” Which lesson topic are you reflecting on?`;
 
     return {
@@ -414,7 +420,7 @@ function SectionKnowledgeCheck({ title, questions, onComplete }: { title: string
         <div>
           <span className="story-label"><Brain size={15}/> {title}</span>
           <h2>{finished ? "Knowledge check completed" : "Check what you learned"}</h2>
-          {!finished && <p>Every question is taken from this day's lesson topics.</p>}
+          {!finished && <p>Every question is based on the topics covered so far in your course.</p>}
         </div>
         {!finished && questions.length > 0 && <span className="section-quiz-count">QUESTION {questionIndex + 1} / {questions.length}</span>}
       </div>
@@ -467,7 +473,12 @@ export default function DayPlayer() {
   const isProject = n === 7;
   // Keep the PDF lesson topics in their original order, but display exactly three topics per learning slide.
   const daySlides = useMemo<LessonSlide[]>(() => {
-    const sourceSlides = isProject ? projectSlides : n === 1 ? dayOneDetailedSlides : lesson?.slides ?? [];
+    const rawSlides = isProject ? projectSlides : n === 1 ? dayOneDetailedSlides : lesson?.slides ?? [];
+    const sourceSlides: LessonSlide[] = (rawSlides as any[]).map((rawSlide, slideIndex) =>
+      typeof rawSlide === "string"
+        ? { title: `Day ${n} Topic ${slideIndex + 1}`, topics: [{ heading: rawSlide, explanation: lesson?.introduction || lesson?.title || "Review this course concept.", example: lesson?.task || rawSlide }] }
+        : rawSlide
+    ).filter((slide) => Array.isArray(slide?.topics));
     const orderedTopics = sourceSlides.flatMap((slide) =>
       slide.topics.map((topic) => ({ ...topic, sourceSlideTitle: slide.title }))
     );
@@ -479,11 +490,64 @@ export default function DayPlayer() {
   const quizQuestions = useMemo<Question[]>(() => isBoss ? bossQuestions : isProject ? projectQuestions : lesson?.quiz ?? [], [isBoss, isProject, lesson]);
   const allTopics = useMemo(() => daySlides.flatMap((slide, slideNumber) =>
     slide.topics.map((topic, topicNumber) => ({
-      ...topic, slideTitle: slide.title, slideNumber, topicNumber
+      ...topic, slideTitle: slide.title, slideNumber, topicNumber, sourceDay: n
     }))
-  ), [daySlides]);
-  const practiceQuestions = useMemo(() => buildTopicQuestions(allTopics, "practice", n), [allTopics]);
-  const reflectQuestions = useMemo(() => buildTopicQuestions(allTopics, "reflect", n), [allTopics]);
+  ), [daySlides, n]);
+  // Practice is cumulative: Day N draws from every lesson topic taught on Days 1…N.
+  // Learn, MCQ Test and Reflect continue to use only the current day's lesson.
+  const cumulativePracticeTopics = useMemo<Topic[]>(() => {
+    const collected: Topic[] = [];
+    for (let dayNumber = 1; dayNumber <= n; dayNumber += 1) {
+      const dayLesson = (lessons as Record<number, Lesson>)[dayNumber];
+      const sourceSlides: LessonSlide[] = dayNumber === 1
+        ? dayOneDetailedSlides
+        : dayNumber === 7
+          ? projectSlides
+          : (dayLesson?.slides ?? []).map((rawSlide: any, slideIndex: number) => ({
+              title: typeof rawSlide === "string" ? `Day ${dayNumber} Topic ${slideIndex + 1}` : (typeof rawSlide?.title === "string" ? rawSlide.title : `Day ${dayNumber} Slide ${slideIndex + 1}`),
+              topics: typeof rawSlide === "string"
+                ? [{ heading: rawSlide, explanation: dayLesson?.introduction || dayLesson?.task || dayLesson?.title || "Review this course concept.", example: dayLesson?.task || dayLesson?.title || rawSlide }]
+                : (Array.isArray(rawSlide?.topics)
+                    ? rawSlide.topics.map((rawTopic: any) => typeof rawTopic === "string"
+                        ? { heading: rawTopic, explanation: dayLesson?.introduction || dayLesson?.task || dayLesson?.title || "Review this course concept.", example: dayLesson?.task || dayLesson?.title || rawTopic }
+                        : rawTopic)
+                    : [])
+            }));
+      sourceSlides.forEach((sourceSlide) => {
+        sourceSlide.topics.forEach((topic: any) => {
+          if (topic && typeof topic.heading === "string") {
+            collected.push({
+              heading: topic.heading,
+              explanation: typeof topic.explanation === "string" && topic.explanation.trim()
+                ? topic.explanation
+                : dayLesson?.introduction || dayLesson?.title || "Review this course concept.",
+              example: typeof topic.example === "string" && topic.example.trim()
+                ? topic.example
+                : dayLesson?.task || dayLesson?.title || topic.heading,
+              sourceSlideTitle: sourceSlide.title,
+              sourceDay: dayNumber
+            });
+          }
+        });
+      });
+    }
+    return collected;
+  }, [n]);
+  const practiceQuestions = useMemo(() => buildTopicQuestions(cumulativePracticeTopics, "practice", n), [cumulativePracticeTopics, n]);
+  // Keep Reflect questions distinct from both Practice and the day's MCQ Test.
+  // Compare normalized question text so punctuation/case differences cannot create duplicates.
+  const reflectQuestions = useMemo(() => {
+    const normalizeQuestion = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const usedQuestions = new Set(
+      [...practiceQuestions, ...quizQuestions].map((question) => normalizeQuestion(question.question))
+    );
+    return buildTopicQuestions(allTopics, "reflect", n).filter((question) => {
+      const key = normalizeQuestion(question.question);
+      if (!key || usedQuestions.has(key)) return false;
+      usedQuestions.add(key);
+      return true;
+    });
+  }, [allTopics, n, practiceQuestions, quizQuestions]);
 
   const [section, setSection] = useState("Learn");
   const [slideIndex, setSlideIndex] = useState(0);
