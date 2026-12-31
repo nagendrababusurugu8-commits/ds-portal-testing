@@ -204,3 +204,47 @@
     padding: 5px 9px;
   }
 }
+
+/* FIX: Student profile and logout button overlap */
+
+.profile-mini {
+  display: grid !important;
+  grid-template-columns: 35px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 15px;
+  min-height: auto;
+  flex-shrink: 0;
+}
+
+.profile-mini .avatar {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.profile-mini .profile-copy {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.profile-mini button {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  min-height: 43px;
+  margin: 5px 0 0;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.profile-copy b,
+.profile-copy span {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .profile-mini {
+    display: none !important;
+  }
+}
