@@ -83,12 +83,17 @@ function SideNav({ section }: { section: string }) {
       <div className="side-world">
         <div className="side-label">Your worlds</div>
         <div className="world-list">
-          {worlds.map((w) => (
-            w.name === "SQL Vault" ? (
-              <Link href="/sql-vault" className="world-row" key={w.name} style={{ cursor: "pointer", textDecoration: "none" }}>
+          {worlds.map((w) =>
+            w.name === "Spreadsheet Village" || w.name === "SQL Vault" ? (
+              <Link
+                className="world-row"
+                key={w.name}
+                href={w.name === "Spreadsheet Village" ? "/spreadsheet-village" : "/sql-vault"}
+                style={{ textDecoration: "none", color: "inherit" }}
+              >
                 <i className="world-dot" style={{ "--dot": w.color } as React.CSSProperties} />
                 {w.name}
-                <ArrowRight size={13} style={{ marginLeft: "auto" }} />
+                <ArrowRight size={13} style={{ marginLeft: "auto", opacity: 0.55 }} />
               </Link>
             ) : (
               <div className="world-row" key={w.name}>
@@ -96,7 +101,7 @@ function SideNav({ section }: { section: string }) {
                 {w.name}
               </div>
             )
-          ))}
+          )}
         </div>
       </div>
 
